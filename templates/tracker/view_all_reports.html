@@ -1,0 +1,1224 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Reports - Admin</title>
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    <style>
+        .filters-panel {
+            background: var(--admin-gray-50);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .filter-group label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--admin-gray-700);
+        }
+        .filter-group select,
+        .filter-group input {
+            padding: 0.625rem;
+            border: 1px solid var(--admin-gray-300);
+            border-radius: 6px;
+        }
+        .report-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .summary-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--admin-primary);
+        }
+        .summary-item strong {
+            display: block;
+            font-size: 1.5rem;
+            color: var(--admin-gray-900);
+        }
+        .summary-item span {
+            font-size: 0.875rem;
+            color: var(--admin-gray-600);
+        }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 900px;
+            width: 100%;
+            margin: 2rem auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease-out;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 2rem;
+            border-bottom: 1px solid var(--admin-gray-200);
+            background: linear-gradient(135deg, var(--admin-primary), #667eea);
+            color: white;
+            border-radius: 12px 12px 0 0;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.75rem;
+        }
+        
+        .modal-header p {
+            margin: 0.5rem 0 0 0;
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+        
+        .modal-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 1.75rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .modal-body {
+            padding: 2rem;
+            max-height: calc(100vh - 300px);
+            overflow-y: auto;
+        }
+        
+        .modal-section {
+            margin-bottom: 2rem;
+        }
+        
+        .modal-section h3 {
+            font-size: 1.25rem;
+            color: var(--admin-gray-900);
+            margin: 0 0 1rem 0;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--admin-primary);
+        }
+        
+        .modal-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-info-item {
+            background: var(--admin-gray-50);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        
+        .modal-info-item strong {
+            display: block;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--admin-gray-600);
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+        
+        .modal-info-item p {
+            margin: 0;
+            color: var(--admin-gray-900);
+            font-size: 1rem;
+        }
+        
+        .modal-text-block {
+            background: var(--admin-gray-50);
+            padding: 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        .modal-text-block strong {
+            display: block;
+            font-size: 0.875rem;
+            color: var(--admin-gray-700);
+            margin-bottom: 0.5rem;
+        }
+        
+        .modal-text-block p {
+            margin: 0;
+            color: var(--admin-gray-900);
+            line-height: 1.6;
+        }
+        
+        .modal-sessions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        
+        .modal-session-card {
+            background: var(--admin-gray-50);
+            padding: 1.25rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--admin-primary);
+        }
+        
+        .modal-session-card p {
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+        }
+        
+        .modal-session-card p span {
+            font-weight: 600;
+            color: var(--admin-gray-700);
+        }
+        
+        .modal-star-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 0.75rem;
+        }
+        
+        .modal-star-list li {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            padding: 1rem;
+            border-radius: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .modal-footer {
+            padding: 1.5rem 2rem;
+            border-top: 1px solid var(--admin-gray-200);
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            background: var(--admin-gray-50);
+            border-radius: 0 0 12px 12px;
+        }
+        
+        .modal-loading {
+            text-align: center;
+            padding: 3rem;
+        }
+        
+        .modal-loading-spinner {
+            border: 4px solid var(--admin-gray-200);
+            border-top: 4px solid var(--admin-primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Tabs Styles */
+        .tabs-container {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .tabs-header {
+            display: flex;
+            border-bottom: 2px solid var(--admin-gray-200);
+            background: var(--admin-gray-50);
+        }
+        
+        .tab-button {
+            flex: 1;
+            padding: 1.25rem 2rem;
+            border: none;
+            background: transparent;
+            color: var(--admin-gray-600);
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+        
+        .tab-button::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--admin-primary);
+            transform: scaleX(0);
+            transition: transform 0.3s;
+        }
+        
+        .tab-button:hover {
+            background: var(--admin-gray-100);
+            color: var(--admin-gray-900);
+        }
+        
+        .tab-button.active {
+            background: white;
+            color: var(--admin-primary);
+        }
+        
+        .tab-button.active::after {
+            transform: scaleX(1);
+        }
+        
+        .tab-icon {
+            font-size: 1.5rem;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 2rem;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Card view specific styling when in tab */
+        .tab-content .report-list {
+            padding: 0;
+        }
+
+        /* Enhanced Pagination Styles */
+        .pagination-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .pagination-info {
+            color: var(--admin-gray-700);
+            font-size: 0.95rem;
+        }
+        
+        .pagination-info strong {
+            color: var(--admin-primary);
+            font-weight: 700;
+        }
+        
+        .pagination-controls {
+            display: flex;
+            gap: 0.375rem;
+            align-items: center;
+        }
+        
+        .pagination-btn {
+            min-width: 40px;
+            height: 40px;
+            padding: 0 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--admin-gray-300);
+            background: white;
+            border-radius: 8px;
+            color: var(--admin-gray-700);
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .pagination-btn:hover:not(:disabled):not(.active) {
+            background: var(--admin-gray-50);
+            border-color: var(--admin-primary);
+            color: var(--admin-primary);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .pagination-btn.active {
+            background: linear-gradient(135deg, var(--admin-primary) 0%, #667eea 100%);
+            color: white;
+            border-color: var(--admin-primary);
+            font-weight: 700;
+            box-shadow: 0 4px 6px rgba(124, 58, 237, 0.3);
+        }
+        
+        .pagination-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            background: var(--admin-gray-100);
+        }
+        
+        .pagination-ellipsis {
+            padding: 0 0.5rem;
+            color: var(--admin-gray-400);
+            font-weight: 600;
+        }
+        
+        /* Better table styling */
+        .table-wrapper {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .reports-table {
+            font-size: 0.875rem;
+        }
+        
+        .reports-table th {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+            z-index: 10;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+            font-size: 0.75rem;
+            color: var(--admin-gray-600);
+            padding: 1rem 0.75rem;
+            border-bottom: 2px solid var(--admin-gray-300);
+        }
+        
+        .reports-table tbody tr {
+            transition: all 0.15s ease;
+        }
+        
+        .reports-table tbody tr:hover {
+            background: linear-gradient(90deg, rgba(124, 58, 237, 0.05) 0%, rgba(124, 58, 237, 0.02) 100%);
+            transform: scale(1.005);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .reports-table tbody td {
+            padding: 1rem 0.75rem;
+            vertical-align: middle;
+        }
+        
+        .reports-table .truncate {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .reports-table .badge {
+            font-size: 0.75rem;
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        /* Responsive table */
+        @media (max-width: 1400px) {
+            .reports-table {
+                font-size: 0.8rem;
+            }
+            .reports-table th,
+            .reports-table td {
+                padding: 0.75rem 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-background" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+    <div class="admin-shell">
+        <header class="admin-header">
+            <div class="branding">
+                <img src="{% static 'images/logo.png' %}" alt="Centrad logo" class="brand-logo">
+                <div>
+                    <p class="eyebrow">Reports Management</p>
+                    <h1>All Reports</h1>
+                    <p class="subheading">View and filter all submitted reports</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="chip">{{ total_reports }} reports</span>
+                <div class="header-buttons">
+                    <a href="{% url 'admin_dashboard' %}" class="btn btn-ghost">← Dashboard</a>
+                    <a href="{% url 'logout' %}" class="btn btn-primary">Logout</a>
+                </div>
+            </div>
+        </header>
+
+        <section class="filters-panel">
+            <form method="get" id="filterForm">
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label>Search</label>
+                        <input type="text" name="search" placeholder="Search reports..." value="{{ search_query }}">
+                    </div>
+                    <div class="filter-group">
+                        <label>User</label>
+                        <select name="user">
+                            <option value="">All Users</option>
+                            {% for u in all_users %}
+                            <option value="{{ u.id }}" {% if user_filter == u.id|stringformat:"s" %}selected{% endif %}>
+                                {{ u.get_full_name|default:u.username }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>School</label>
+                        <select name="school">
+                            <option value="">All Schools</option>
+                            {% for school in schools %}
+                            <option value="{{ school }}" {% if school_filter == school %}selected{% endif %}>
+                                {{ school }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Mode of Work</label>
+                        <select name="mode">
+                            <option value="">All Modes</option>
+                            <option value="school" {% if mode_filter == "school" %}selected{% endif %}>At School</option>
+                            <option value="wfh" {% if mode_filter == "wfh" %}selected{% endif %}>Work From Home</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Date From</label>
+                        <input type="date" name="date_from" value="{{ date_from }}">
+                    </div>
+                    <div class="filter-group">
+                        <label>Date To</label>
+                        <input type="date" name="date_to" value="{{ date_to }}">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="submit" class="btn btn-primary">Apply Filters</button>
+                    <a href="{% url 'view_all_reports' %}" class="btn btn-ghost">Clear All</a>
+                </div>
+            </form>
+        </section>
+
+        <!-- Tabs Container -->
+        <div class="tabs-container">
+            <div class="tabs-header">
+                <button class="tab-button active" data-tab="card-tab">
+                    <span class="tab-icon">📋</span>
+                    <span>Card View</span>
+                </button>
+                <button class="tab-button" data-tab="table-tab">
+                    <span class="tab-icon">📊</span>
+                    <span>Table View</span>
+                </button>
+            </div>
+
+            <!-- Card View Tab Content -->
+            <div id="card-tab" class="tab-content active">
+                <div class="report-summary" style="margin-bottom: 1.5rem;">
+                <div class="summary-item">
+                    <strong>{{ total_reports }}</strong>
+                    <span>Total Reports</span>
+                </div>
+            </div>
+
+            <div class="report-list">
+                {% for report in reports %}
+                <article class="report-card">
+                    <header>
+                        <div>
+                            <p class="report-date">{{ report.report_date|date:"l, j M Y" }}</p>
+                            <h4>{{ report.user.get_full_name|default:report.user.username }}</h4>
+                            <p style="font-size: 0.875rem; color: var(--admin-gray-600); margin-top: 0.25rem;">
+                                Trainer ID: {% if report.user.profile %}{{ report.user.profile.trainer_id|default:"—" }}{% else %}—{% endif %}
+                            </p>
+                        </div>
+                        <span class="chip">{{ report.get_mode_of_work_display }}</span>
+                    </header>
+
+                    <div class="report-meta">
+                        <div>
+                            <strong>School</strong>
+                            <p>{{ report.get_school_name_display }}</p>
+                        </div>
+                        <div>
+                            <strong>General Notes</strong>
+                            <p>{{ report.general_notes|default:"—"|truncatewords:30 }}</p>
+                        </div>
+                        <div>
+                            <strong>Met Leadership</strong>
+                            <p style="color: {% if report.met_leadership == 'yes' %}#059669{% else %}#dc2626{% endif %}; font-weight: 600;">
+                                {{ report.get_met_leadership_display }}
+                            </p>
+                        </div>
+                        <div>
+                            <strong>Materials Working</strong>
+                            <p style="color: {% if report.materials_working == 'yes' %}#059669{% else %}#dc2626{% endif %}; font-weight: 600;">
+                                {{ report.get_materials_working_display }}
+                            </p>
+                        </div>
+                        <div>
+                            <strong>3D Printer Checked</strong>
+                            <p style="color: {% if report.checked_3d_printer == 'yes' %}#2563eb{% else %}#6b7280{% endif %}; font-weight: 600;">
+                                {{ report.get_checked_3d_printer_display }}
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if report.sessions.all %}
+                    <div class="subsection">
+                        <strong>Classroom Sessions ({{ report.sessions.count }})</strong>
+                        <div class="session-grid">
+                            {% for session in report.sessions.all|slice:":3" %}
+                            <div class="session-card">
+                                <p><span>Grade:</span> {{ session.grade }}</p>
+                                <p><span>Section:</span> {{ session.get_section_display|default:"—" }}</p>
+                                <p><span>Topic:</span> {{ session.get_topic_display|default:"—" }}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% if report.sessions.count > 3 %}
+                        <p style="font-size: 0.875rem; color: var(--admin-gray-600); margin-top: 0.5rem;">
+                            + {{ report.sessions.count|add:"-3" }} more sessions
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if report.star_students.all %}
+                    <div class="subsection star-students-subsection">
+                        <strong>Star Students ({{ report.star_students.count }})</strong>
+                        <ul class="star-list">
+                            {% for student in report.star_students.all|slice:":3" %}
+                            <li>{{ student.student_name }} — Grade {{ student.grade }} {{ student.get_section_display }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--admin-gray-200);">
+                        <button class="btn btn-small btn-primary view-report-btn" data-report-id="{{ report.id }}">
+                            View Full Details →
+                        </button>
+                    </div>
+                </article>
+                {% empty %}
+                <div class="empty-state" style="text-align: center; padding: 3rem; background: white; border-radius: 8px;">
+                    <h3 style="color: var(--admin-gray-700); margin-bottom: 1rem;">No Reports Found</h3>
+                    {% if total_reports == 0 %}
+                    <p style="color: var(--admin-gray-600); margin-bottom: 1.5rem;">
+                        There are no reports in the database yet. Reports will appear here once users submit them through the dashboard.
+                    </p>
+                    <p style="color: var(--admin-gray-500); font-size: 0.875rem;">
+                        Users can submit reports by logging in and filling out the daily report form on the calendar.
+                    </p>
+                    {% else %}
+                    <p style="color: var(--admin-gray-600); margin-bottom: 1.5rem;">
+                        No reports match your current filters.
+                    </p>
+                    <a href="{% url 'view_all_reports' %}" class="btn btn-primary" style="margin-top: 1rem;">Clear Filters</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if reports.has_other_pages %}
+            <div style="margin-top: 2rem; display: flex; justify-content: center; gap: 0.5rem;">
+                {% if reports.has_previous %}
+                <a href="?page={{ reports.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode|urlencode }}{% endif %}" class="btn btn-ghost">Previous</a>
+                {% endif %}
+                <span class="chip">Page {{ reports.number }} of {{ reports.paginator.num_pages }}</span>
+                {% if reports.has_next %}
+                <a href="?page={{ reports.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode|urlencode }}{% endif %}" class="btn btn-ghost">Next</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Table View Tab Content -->
+        <div id="table-tab" class="tab-content">
+                <!-- Pagination Controls at Top -->
+                {% if reports.has_other_pages %}
+                <div class="pagination-wrapper" style="margin-bottom: 1.5rem;">
+                    <div class="pagination-info">
+                        Showing <strong>{{ reports.start_index }}</strong> to <strong>{{ reports.end_index }}</strong> of <strong>{{ reports.paginator.count }}</strong> reports
+                    </div>
+                    <div class="pagination-controls">
+                        {% if reports.has_previous %}
+                        <a href="?page=1&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="First Page">
+                            <span>«</span>
+                        </a>
+                        <a href="?page={{ reports.previous_page_number }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="Previous Page">
+                            <span>‹</span>
+                        </a>
+                        {% else %}
+                        <button class="pagination-btn" disabled>«</button>
+                        <button class="pagination-btn" disabled>‹</button>
+                        {% endif %}
+                        
+                        <!-- Page Numbers -->
+                        {% for page_num in reports.paginator.page_range %}
+                            {% if page_num == reports.number %}
+                                <span class="pagination-btn active">{{ page_num }}</span>
+                            {% elif page_num > reports.number|add:-3 and page_num < reports.number|add:3 %}
+                                <a href="?page={{ page_num }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn">{{ page_num }}</a>
+                            {% elif page_num == 1 or page_num == reports.paginator.num_pages %}
+                                <a href="?page={{ page_num }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn">{{ page_num }}</a>
+                            {% elif page_num == reports.number|add:-3 or page_num == reports.number|add:3 %}
+                                <span class="pagination-ellipsis">...</span>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if reports.has_next %}
+                        <a href="?page={{ reports.next_page_number }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="Next Page">
+                            <span>›</span>
+                        </a>
+                        <a href="?page={{ reports.paginator.num_pages }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="Last Page">
+                            <span>»</span>
+                        </a>
+                        {% else %}
+                        <button class="pagination-btn" disabled>›</button>
+                        <button class="pagination-btn" disabled>»</button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="table-wrapper">
+                    <table class="reports-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 100px;">Date</th>
+                                <th style="width: 180px;">Trainer</th>
+                                <th style="width: 100px;">Trainer ID</th>
+                                <th style="width: 150px;">School</th>
+                                <th style="width: 100px;">Mode</th>
+                                <th style="min-width: 200px;">General Notes</th>
+                                <th style="width: 80px; text-align: center;">Sessions</th>
+                                <th style="width: 80px; text-align: center;">⭐ Stars</th>
+                                <th style="width: 100px; text-align: center;">Leadership</th>
+                                <th style="width: 100px; text-align: center;">Materials</th>
+                                <th style="width: 100px; text-align: center;">3D Printer</th>
+                                <th style="min-width: 200px;">Extension Activities</th>
+                                <th style="width: 120px; text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                            <tr>
+                                <td style="white-space: nowrap;">
+                                    <strong>{{ report.report_date|date:"M d, Y" }}</strong>
+                                </td>
+                                <td>
+                                    <strong>{{ report.user.get_full_name|default:report.user.username }}</strong><br>
+                                    <span style="font-size: 0.75rem; color: var(--admin-gray-600);">{{ report.user.email }}</span>
+                                </td>
+                                <td>
+                                    {% if report.user.profile %}
+                                        {{ report.user.profile.trainer_id|default:"—" }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge badge-school">{{ report.get_school_name_display }}</span>
+                                </td>
+                                <td>
+                                    {% if report.mode_of_work == 'school' %}
+                                        <span class="badge badge-school">{{ report.get_mode_of_work_display }}</span>
+                                    {% else %}
+                                        <span class="badge badge-wfh">{{ report.get_mode_of_work_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="truncate" title="{{ report.general_notes }}">
+                                    {{ report.general_notes|default:"—"|truncatewords:15 }}
+                                </td>
+                                <td style="text-align: center;">
+                                    <strong>{{ report.sessions.count }}</strong>
+                                </td>
+                                <td style="text-align: center;">
+                                    <strong>{{ report.star_students.count }}</strong>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span class="badge" style="background: {% if report.met_leadership == 'yes' %}#d1fae5; color: #065f46{% else %}#fee2e2; color: #991b1b{% endif %};">
+                                        {{ report.get_met_leadership_display }}
+                                    </span>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span class="badge" style="background: {% if report.materials_working == 'yes' %}#d1fae5; color: #065f46{% else %}#fee2e2; color: #991b1b{% endif %};">
+                                        {{ report.get_materials_working_display }}
+                                    </span>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span class="badge" style="background: {% if report.checked_3d_printer == 'yes' %}#dbeafe; color: #1e40af{% else %}#f3f4f6; color: #6b7280{% endif %};">
+                                        {{ report.get_checked_3d_printer_display }}
+                                    </span>
+                                </td>
+                                <td class="truncate">
+                                    {% if report.teacher_training_summary %}
+                                        <strong>Training:</strong> {{ report.teacher_training_summary|truncatewords:10 }}<br>
+                                    {% endif %}
+                                    {% if report.mentor_student_summary %}
+                                        <strong>Mentoring:</strong> {{ report.mentor_student_summary|truncatewords:10 }}<br>
+                                    {% endif %}
+                                    {% if report.other_extension %}
+                                        <strong>Other:</strong> {{ report.other_extension|truncatewords:10 }}
+                                    {% endif %}
+                                    {% if not report.teacher_training_summary and not report.mentor_student_summary and not report.other_extension %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <button class="btn btn-small btn-primary btn-table view-report-btn" data-report-id="{{ report.id }}">
+                                        View Details
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="13" style="text-align: center; padding: 3rem; color: var(--admin-gray-600);">
+                                    No reports found
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Controls at Bottom -->
+                {% if reports.has_other_pages %}
+                <div class="pagination-wrapper" style="margin-top: 2rem;">
+                    <div class="pagination-info">
+                        Showing <strong>{{ reports.start_index }}</strong> to <strong>{{ reports.end_index }}</strong> of <strong>{{ reports.paginator.count }}</strong> reports
+                    </div>
+                    <div class="pagination-controls">
+                    {% if reports.has_previous %}
+                        <a href="?page=1&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="First Page">
+                            <span>«</span>
+                        </a>
+                        <a href="?page={{ reports.previous_page_number }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="Previous Page">
+                            <span>‹</span>
+                        </a>
+                        {% else %}
+                        <button class="pagination-btn" disabled>«</button>
+                        <button class="pagination-btn" disabled>‹</button>
+                    {% endif %}
+                        
+                        <!-- Page Numbers -->
+                        {% for page_num in reports.paginator.page_range %}
+                            {% if page_num == reports.number %}
+                                <span class="pagination-btn active">{{ page_num }}</span>
+                            {% elif page_num > reports.number|add:-3 and page_num < reports.number|add:3 %}
+                                <a href="?page={{ page_num }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn">{{ page_num }}</a>
+                            {% elif page_num == 1 or page_num == reports.paginator.num_pages %}
+                                <a href="?page={{ page_num }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn">{{ page_num }}</a>
+                            {% elif page_num == reports.number|add:-3 or page_num == reports.number|add:3 %}
+                                <span class="pagination-ellipsis">...</span>
+                            {% endif %}
+                        {% endfor %}
+                        
+                    {% if reports.has_next %}
+                        <a href="?page={{ reports.next_page_number }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="Next Page">
+                            <span>›</span>
+                        </a>
+                        <a href="?page={{ reports.paginator.num_pages }}&{{ request.GET.urlencode|slice:'5:' }}" class="pagination-btn" title="Last Page">
+                            <span>»</span>
+                        </a>
+                        {% else %}
+                        <button class="pagination-btn" disabled>›</button>
+                        <button class="pagination-btn" disabled>»</button>
+                    {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Detail Modal -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalTitle">Report Details</h2>
+                    <p id="modalSubtitle"></p>
+                </div>
+                <button class="modal-close" id="closeModal" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <div class="modal-loading">
+                    <div class="modal-loading-spinner"></div>
+                    <p>Loading report details...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success" id="exportBtn" style="display: none;">
+                    📊 Export to CSV
+                </button>
+                <button class="btn btn-ghost" id="closeModalFooter">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab functionality
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const targetTab = this.getAttribute('data-tab');
+                
+                // Remove active class from all buttons and contents
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+                
+                // Add active class to clicked button and corresponding content
+                this.classList.add('active');
+                document.getElementById(targetTab).classList.add('active');
+                
+                // Save preference
+                localStorage.setItem('reportsView', targetTab);
+            });
+        });
+
+        // Restore saved tab preference
+        const savedTab = localStorage.getItem('reportsView');
+        if (savedTab) {
+            const savedButton = document.querySelector(`[data-tab="${savedTab}"]`);
+            if (savedButton) {
+                savedButton.click();
+            }
+        }
+
+        // Modal functionality
+        const modal = document.getElementById('reportModal');
+        const modalBody = document.getElementById('modalBody');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalSubtitle = document.getElementById('modalSubtitle');
+        const closeModal = document.getElementById('closeModal');
+        const closeModalFooter = document.getElementById('closeModalFooter');
+        const exportBtn = document.getElementById('exportBtn');
+        let currentReportId = null;
+
+        // Open modal when clicking View Full Details - using event delegation
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('view-report-btn') || e.target.closest('.view-report-btn')) {
+                const btn = e.target.classList.contains('view-report-btn') ? e.target : e.target.closest('.view-report-btn');
+                currentReportId = btn.getAttribute('data-report-id');
+                openModal(currentReportId);
+            }
+        });
+
+        function openModal(reportId) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            loadReportDetails(reportId);
+        }
+
+        function closeModalFn() {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+            currentReportId = null;
+        }
+
+        closeModal.addEventListener('click', closeModalFn);
+        closeModalFooter.addEventListener('click', closeModalFn);
+
+        // Close on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modal.classList.contains('active')) {
+                closeModalFn();
+            }
+        });
+
+        // Close on overlay click
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModalFn();
+            }
+        });
+
+        // Load report details via AJAX
+        function loadReportDetails(reportId) {
+            modalBody.innerHTML = `
+                <div class="modal-loading">
+                    <div class="modal-loading-spinner"></div>
+                    <p>Loading report details...</p>
+                </div>
+            `;
+            exportBtn.style.display = 'none';
+
+            fetch(`/api/reports/${reportId}/detail/`)
+                .then(response => response.json())
+                .then(data => {
+                    displayReportDetails(data);
+                    exportBtn.style.display = 'inline-block';
+                    exportBtn.onclick = () => exportReport(reportId);
+                })
+                .catch(error => {
+                    modalBody.innerHTML = `
+                        <div class="modal-loading">
+                            <p style="color: var(--admin-danger);">Error loading report details. Please try again.</p>
+                        </div>
+                    `;
+                    console.error('Error:', error);
+                });
+        }
+
+        function displayReportDetails(data) {
+            modalTitle.textContent = `Report by ${data.user.name}`;
+            modalSubtitle.textContent = `${data.formatted_date} • ${data.school_name_display} • ${data.mode_of_work_display}`;
+
+            let html = `
+                <div class="modal-section">
+                    <h3>Trainer Information</h3>
+                    <div class="modal-info-grid">
+                        <div class="modal-info-item">
+                            <strong>Name</strong>
+                            <p>${data.user.name}</p>
+                        </div>
+                        <div class="modal-info-item">
+                            <strong>Email</strong>
+                            <p>${data.user.email}</p>
+                        </div>
+                        ${data.user.trainer_id ? `
+                        <div class="modal-info-item">
+                            <strong>Trainer ID</strong>
+                            <p>${data.user.trainer_id}</p>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Report Details</h3>
+                    <div class="modal-info-grid">
+                        <div class="modal-info-item">
+                            <strong>School</strong>
+                            <p>${data.school_name_display}</p>
+                        </div>
+                        <div class="modal-info-item">
+                            <strong>Mode of Work</strong>
+                            <p>${data.mode_of_work_display}</p>
+                        </div>
+                        <div class="modal-info-item">
+                            <strong>Report Date</strong>
+                            <p>${data.formatted_date}</p>
+                        </div>
+                    </div>
+                </div>
+
+                ${data.general_notes ? `
+                <div class="modal-section">
+                    <h3>General Notes</h3>
+                    <div class="modal-text-block">
+                        <p>${data.general_notes}</p>
+                    </div>
+                </div>
+                ` : ''}
+
+                ${data.teacher_training_summary || data.mentor_student_summary || data.other_extension ? `
+                <div class="modal-section">
+                    <h3>Extension Activities</h3>
+                    ${data.teacher_training_summary ? `
+                    <div class="modal-text-block">
+                        <strong>Teacher Training</strong>
+                        <p>${data.teacher_training_summary}</p>
+                    </div>
+                    ` : ''}
+                    ${data.mentor_student_summary ? `
+                    <div class="modal-text-block">
+                        <strong>Mentoring Students</strong>
+                        <p>${data.mentor_student_summary}</p>
+                    </div>
+                    ` : ''}
+                    ${data.other_extension ? `
+                    <div class="modal-text-block">
+                        <strong>Other Activities</strong>
+                        <p>${data.other_extension}</p>
+                    </div>
+                    ` : ''}
+                </div>
+                ` : ''}
+
+                ${data.sessions && data.sessions.length > 0 ? `
+                <div class="modal-section">
+                    <h3>Classroom Sessions (${data.sessions.length})</h3>
+                    <div class="modal-sessions-grid">
+                        ${data.sessions.map(session => `
+                            <div class="modal-session-card">
+                                <p><span>Grade:</span> ${session.grade}</p>
+                                <p><span>Section:</span> ${session.section}</p>
+                                <p><span>Topic:</span> ${session.topic}</p>
+                                <p><span>Kit:</span> ${session.kit}</p>
+                                ${session.student_reaction !== '—' ? `<p><span>Reaction:</span> ${session.student_reaction}</p>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+
+                ${data.star_students && data.star_students.length > 0 ? `
+                <div class="modal-section">
+                    <h3>⭐ Star Students (${data.star_students.length})</h3>
+                    <ul class="modal-star-list">
+                        ${data.star_students.map(student => `
+                            <li>🌟 ${student.name} — Grade ${student.grade} ${student.section}</li>
+                        `).join('')}
+                    </ul>
+                </div>
+                ` : ''}
+
+                <div class="modal-section">
+                    <h3>Feedback & Wrap-up</h3>
+                    <div class="modal-info-grid">
+                        <div class="modal-info-item">
+                            <strong>Met Leadership</strong>
+                            <p>${data.met_leadership || 'Not specified'}</p>
+                        </div>
+                        <div class="modal-info-item">
+                            <strong>Materials Working</strong>
+                            <p>${data.materials_working || 'Not specified'}</p>
+                        </div>
+                        <div class="modal-info-item">
+                            <strong>3D Printer Checked</strong>
+                            <p>${data.checked_3d_printer || 'Not specified'}</p>
+                        </div>
+                    </div>
+                    ${data.school_feedback ? `
+                    <div class="modal-text-block">
+                        <strong>School Feedback</strong>
+                        <p>${data.school_feedback}</p>
+                    </div>
+                    ` : '<div class="modal-text-block"><strong>School Feedback</strong><p style="color: #9ca3af;">No feedback provided</p></div>'}
+                    ${data.materials_issue ? `
+                    <div class="modal-text-block">
+                        <strong>Materials Issue</strong>
+                        <p>${data.materials_issue}</p>
+                    </div>
+                    ` : '<div class="modal-text-block"><strong>Materials Issue</strong><p style="color: #9ca3af;">No issues reported</p></div>'}
+                    ${data.printer_activity ? `
+                    <div class="modal-text-block">
+                        <strong>Printer Activity</strong>
+                        <p>${data.printer_activity}</p>
+                    </div>
+                    ` : '<div class="modal-text-block"><strong>Printer Activity</strong><p style="color: #9ca3af;">No printer activity</p></div>'}
+                    ${data.additional_feedback ? `
+                    <div class="modal-text-block">
+                        <strong>Additional Feedback</strong>
+                        <p>${data.additional_feedback}</p>
+                    </div>
+                    ` : '<div class="modal-text-block"><strong>Additional Feedback</strong><p style="color: #9ca3af;">No additional feedback</p></div>'}
+                </div>
+
+                ${data.media_files && data.media_files.length > 0 ? `
+                <div class="modal-section">
+                    <h3>Attachments (${data.media_files.length})</h3>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        ${data.media_files.map(file => `
+                            <a href="${file.url}" target="_blank" class="btn btn-ghost" style="text-align: left;">
+                                📎 ${file.name}
+                            </a>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+
+            modalBody.innerHTML = html;
+        }
+
+        function exportReport(reportId) {
+            window.location.href = `/api/reports/${reportId}/export/`;
+        }
+    </script>
+</body>
+</html>
+
+
+

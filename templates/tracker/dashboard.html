@@ -1,0 +1,482 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Centrado Class Tracker</title>
+    <link rel="stylesheet" href="{% static 'css/user.css' %}" />
+  </head>
+  <body>
+    <div class="background-effects" aria-hidden="true">
+      <div class="blur-circle blur-circle--primary"></div>
+      <div class="blur-circle blur-circle--secondary"></div>
+      <div class="blur-circle blur-circle--tertiary"></div>
+    </div>
+
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="branding">
+          <img src="{% static 'images/logo.png' %}" alt="Centrad logo" class="brand-logo" />
+          <div>
+            <h1>Centrado Class Tracker</h1>
+            <p>Curate immersive daily insights and keep your classrooms shining.</p>
+          </div>
+        </div>
+        <div class="header-cta">
+          <div class="badge badge--outline" id="selected-date-label">Pick a date</div>
+          <span style="color: white; margin-right: 15px;">Welcome, {{ user.username }}!</span>
+          {% if user.is_staff %}
+          <a href="{% url 'admin_dashboard' %}" class="btn-secondary" style="text-decoration: none; padding: 0.6rem 1.15rem;">Admin Dashboard</a>
+          {% endif %}
+          <a href="{% url 'logout' %}" class="btn-secondary" style="text-decoration: none; padding: 0.6rem 1.15rem;">Logout</a>
+        </div>
+      </header>
+
+      {% if user.is_staff or user.is_superuser %}
+      <div style="background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%); color: white; padding: 1rem 2rem; margin-bottom: 1.5rem; border-radius: 8px; display: flex; align-items: center; gap: 1rem; box-shadow: 0 4px 6px rgba(124, 58, 237, 0.3);">
+        <span style="font-size: 1.5rem;">👑</span>
+        <div>
+          <strong style="font-size: 1.1rem;">Admin View Active</strong>
+          <p style="margin: 0.25rem 0 0 0; opacity: 0.95; font-size: 0.9rem;">You are viewing reports from all users. Regular users only see their own reports.</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <section class="dashboard" aria-label="Reporting overview">
+        <header class="dashboard__header">
+          <h2>Daily Insights</h2>
+          <span id="dashboard-last-updated" class="dashboard__timestamp">—</span>
+        </header>
+        <div class="dashboard-cards">
+          <article class="dashboard-card">
+            <span class="dashboard-card__label">Total Reports</span>
+            <span class="dashboard-card__value" id="dashboard-total-reports">0</span>
+            <span class="dashboard-card__hint">
+              {% if user.is_staff or user.is_superuser %}
+                From all users
+              {% else %}
+                All saved submissions
+              {% endif %}
+            </span>
+          </article>
+          <article class="dashboard-card">
+            <span class="dashboard-card__label">On Site</span>
+            <span class="dashboard-card__value" id="dashboard-onsite-reports">0</span>
+            <span class="dashboard-card__hint">Mode: At School</span>
+          </article>
+          <article class="dashboard-card">
+            <span class="dashboard-card__label">Remote</span>
+            <span class="dashboard-card__value" id="dashboard-remote-reports">0</span>
+            <span class="dashboard-card__hint">Mode: Work From Home</span>
+          </article>
+          <article class="dashboard-card">
+            <span class="dashboard-card__label">Schools Covered</span>
+            <span class="dashboard-card__value" id="dashboard-schools-covered">0</span>
+            <span class="dashboard-card__hint">Unique institutions</span>
+          </article>
+        </div>
+      </section>
+
+      <main class="calendar-stage">
+        <section class="calendar-card">
+          <header class="calendar-card__header">
+            <div>
+              <p class="calendar-eyebrow">Monthly Planner</p>
+              <h2 class="calendar-title" id="calendar-title"></h2>
+            </div>
+            <div class="calendar-controls">
+              <button type="button" class="btn-ghost" id="prev-month">Previous</button>
+              <button type="button" class="btn-ghost" id="next-month">Next</button>
+            </div>
+          </header>
+          <div class="calendar-grid" id="calendar-grid"></div>
+          <div class="calendar-legend" aria-hidden="true">
+            <span class="legend-item">
+              <span class="legend-dot legend-dot--saved"></span>
+              Saved report
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot legend-dot--selected"></span>
+              Selected date
+            </span>
+          </div>
+        </section>
+        <aside class="calendar-sidebar" aria-label="Daily Snapshot">
+          <div class="sidebar-card sidebar-card--notes" aria-label="Personal notes">
+            <header class="notes-header">
+              <h3>Personal Notes &amp; Tasks</h3>
+              <p>Private to you on this device</p>
+              <span class="notes-updated" id="notes-last-updated">Never updated</span>
+            </header>
+            <div class="notes-entry">
+              <input
+                type="text"
+                id="notes-input"
+                placeholder="Add a note or to-do"
+                autocomplete="off"
+              />
+              <button type="button" class="btn-primary" id="notes-add">Add</button>
+            </div>
+            <ul class="notes-list" id="notes-list" aria-live="polite"></ul>
+          </div>
+          <div class="sidebar-card sidebar-card--accent" aria-label="Upcoming holidays">
+            <h3>Upcoming Holidays</h3>
+            <ul class="holiday-list" id="holiday-list">
+              <li><span class="holiday-name">Republic Day</span><span class="holiday-date">26 Jan</span></li>
+              <li><span class="holiday-name">Holi</span><span class="holiday-date">17 Mar</span></li>
+              <li><span class="holiday-name">Independence Day</span><span class="holiday-date">15 Aug</span></li>
+              <li><span class="holiday-name">Diwali</span><span class="holiday-date">29 Oct</span></li>
+              <li><span class="holiday-name">Christmas</span><span class="holiday-date">25 Dec</span></li>
+            </ul>
+          </div>
+        </aside>
+      </main>
+      <section class="report-ledger" aria-label="Saved reports ledger">
+        <header class="report-ledger__header">
+          <div>
+            <p class="ledger-eyebrow">Report Ledger</p>
+            <h3>Saved Daily Snapshots</h3>
+            <p class="ledger-subtitle">
+              Every submission builds a living timeline of your classroom story.
+            </p>
+          </div>
+          <div class="ledger-actions">
+            <button type="button" class="btn-ghost" id="export-ledger">
+              Download CSV
+            </button>
+          </div>
+        </header>
+        <section class="ledger-filters" aria-label="Filter saved reports">
+          <label class="ledger-filter">
+            <span>School</span>
+            <select id="ledger-filter-school">
+              <option value="all">All Schools</option>
+            </select>
+          </label>
+          <label class="ledger-filter">
+            <span>Class</span>
+            <select id="ledger-filter-class">
+              <option value="all">All Classes</option>
+            </select>
+          </label>
+          <label class="ledger-filter">
+            <span>Topic</span>
+            <select id="ledger-filter-topic">
+              <option value="all">All Topics</option>
+            </select>
+          </label>
+          <label class="ledger-filter">
+            <span>Date</span>
+            <input
+              type="date"
+              id="ledger-filter-date"
+            />
+          </label>
+          <button type="button" class="btn-secondary ledger-filter__reset" id="ledger-filter-reset">
+            Clear Filters
+          </button>
+        </section>
+        <div class="ledger-cards card-surface">
+          <div
+            class="ledger-cards__viewport"
+            id="report-ledger-viewport"
+            role="region"
+            aria-live="polite"
+          >
+            <div class="ledger-card-grid" id="report-ledger-body" aria-live="polite"></div>
+          </div>
+          <div class="ledger-empty" id="report-ledger-empty">
+            <div>
+              <h4>No reports yet</h4>
+              <p>Select a date in the calendar and capture your first daily story.</p>
+            </div>
+          </div>
+        </div>
+        <div class="ledger-pagination" id="report-ledger-pagination">
+          <button type="button" class="btn-ghost ledger-pagination__button" id="ledger-prev">
+            Previous
+          </button>
+          <span class="ledger-pagination__status" id="ledger-page-indicator" aria-live="polite">
+            Page 1 of 1
+          </span>
+          <button type="button" class="btn-ghost ledger-pagination__button" id="ledger-next">
+            Next
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Copy the modal sections from user.html -->
+    <dialog id="report-modal">
+      <form method="dialog" class="modal" id="report-form">
+        <header>
+          <h1>Daily Report</h1>
+          <div class="badge" id="modal-date-label">Select a date</div>
+        </header>
+        <main>
+          <ol class="breadcrumbs" id="breadcrumbs">
+            <li class="breadcrumb-step active" data-step="1">Mode &amp; School</li>
+            <li class="breadcrumb-step" data-step="2">Classroom Sessions</li>
+            <li class="breadcrumb-step" data-step="3">Extension Activities</li>
+            <li class="breadcrumb-step" data-step="4">Feedback &amp; Wrap-up</li>
+          </ol>
+
+          <section class="modal-step active" data-step-index="0" id="step-general">
+            <h2 class="section-title">Mode &amp; School</h2>
+            <div class="form-grid">
+              <div class="form-row columns-2">
+                <label>
+                  Mode of Work
+                  <select name="modeOfWork" id="modeOfWork" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="wfh">Work From Home</option>
+                    <option value="school">At School</option>
+                  </select>
+                </label>
+                <label>
+                  School Name
+                  <select name="schoolName" id="schoolName" required>
+                    <option value="" disabled selected>Select</option>
+                    {% for school in schools %}
+                    <option value="{{ school.value }}">{{ school.label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Notes for the day
+                  <textarea
+                    name="generalNotes"
+                    placeholder="Key focus areas, agendas or reminders for this visit"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="modal-step" data-step-index="1" id="step-classroom">
+            <h2 class="section-title">Classroom Sessions</h2>
+            <p style="font-size: 0.95rem; color: #617699; margin-top: 0; margin-bottom: 1.5rem; line-height: 1.6;">
+              Capture the highlights for each grade you engaged with today.
+            </p>
+            <div class="classroom-toolbar">
+              <button type="button" class="btn-secondary" id="add-classroom-row">
+                + Add Session
+              </button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Grade</th>
+                  <th>Section</th>
+                  <th>Topic</th>
+                  <th>Kits</th>
+                  <th>Student Reaction</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="grade-rows"></tbody>
+            </table>
+          </section>
+
+          <section class="modal-step" data-step-index="2" id="step-extension">
+            <h2 class="section-title">Extension Activities</h2>
+            <div class="form-grid">
+              <div class="form-row">
+                <label>
+                  Teacher Training (optional)
+                  <textarea
+                    name="teacherTrainingSummary"
+                    placeholder="Share topics covered, educator responses, or next steps"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Mentoring Students (optional)
+                  <textarea
+                    name="mentorStudentSummary"
+                    placeholder="Mention focus groups, key achievements, or support required"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Other Extension Activities
+                  <textarea
+                    name="otherExtension"
+                    placeholder="Any clubs, events, or initiatives facilitated"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="modal-step" data-step-index="3" id="step-feedback">
+            <h2 class="section-title">Feedback &amp; Wrap-up</h2>
+            <div class="form-grid">
+              <div class="form-row columns-2">
+                <label>
+                  Met Principal or Teacher?
+                  <select name="metLeadership" id="metLeadership" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </label>
+                <label id="schoolFeedbackWrapper" class="hidden">
+                  Feedback from School
+                  <textarea
+                    name="schoolFeedback"
+                    id="schoolFeedback"
+                    placeholder="Comments, requests, appreciation"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row columns-2">
+                <label>
+                  Are all materials working fine?
+                  <select
+                    name="materialsWorking"
+                    id="materialsWorking"
+                    required
+                  >
+                    <option value="" disabled selected>Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </label>
+                <label id="materialsIssueLabel" class="hidden">
+                  Issue Details
+                  <textarea
+                    name="materialsIssue"
+                    id="materialsIssue"
+                    placeholder="Describe the issue(s)"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row columns-2">
+                <label>
+                  Did you check the working of 3D printer?
+                  <select name="checked3dPrinter" id="checked3dPrinter" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </label>
+                <label id="printerActivityLabel" class="hidden">
+                  Activity Performed
+                  <textarea
+                    name="printerActivity"
+                    id="printerActivity"
+                    placeholder="Mention the activity done"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row">
+                <div class="star-students">
+                  <div class="star-students-header">
+                    <span>Star Students</span>
+                    <button type="button" class="btn-secondary" id="add-star-student">
+                      + Add Student
+                    </button>
+                  </div>
+                  <div class="star-student-list" id="star-student-list"></div>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>
+                  Upload Photos &amp; Videos
+                  <input
+                    type="file"
+                    name="media"
+                    accept="image/*,video/*"
+                    multiple
+                  />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Additional Notes
+                  <textarea
+                    name="additionalFeedback"
+                    placeholder="Any other feedback, observations, or follow-up required"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+          </section>
+        </main>
+        <footer>
+          <button type="reset" class="btn-secondary" id="clear-form">
+            Clear All
+          </button>
+          <div class="step-actions">
+            <button type="button" class="btn-secondary" id="prev-step">
+              Back
+            </button>
+            <button type="button" class="btn-primary" id="next-step">
+              Next
+            </button>
+            <button type="submit" class="btn-primary hidden" id="save-report">
+              Save Report
+            </button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="record-view-dialog">
+      <div class="modal">
+        <header>
+          <h1 id="record-view-title">Report Details</h1>
+          <div class="badge" id="record-view-date">—</div>
+        </header>
+        <main id="record-view-content"></main>
+        <footer>
+          <button type="button" class="btn-primary" id="record-view-close">Close</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <script>
+      // Make CSRF token available to JavaScript
+      window.csrfToken = '{{ csrf_token }}';
+      
+      // Make dropdown options available to JavaScript
+      window.dropdownOptions = {
+        schools: [
+          {% for school in schools %}
+          { value: "{{ school.value }}", label: "{{ school.label }}" }{% if not forloop.last %},{% endif %}
+          {% endfor %}
+        ],
+        sections: [
+          {% for section in sections %}
+          { value: "{{ section.value }}", label: "{{ section.label }}" }{% if not forloop.last %},{% endif %}
+          {% endfor %}
+        ],
+        topics: [
+          {% for topic in topics %}
+          { value: "{{ topic.value }}", label: "{{ topic.label }}" }{% if not forloop.last %},{% endif %}
+          {% endfor %}
+        ],
+        kits: [
+          {% for kit in kits %}
+          { value: "{{ kit.value }}", label: "{{ kit.label }}" }{% if not forloop.last %},{% endif %}
+          {% endfor %}
+        ]
+      };
+      
+      // Create school name lookup for backward compatibility
+      window.schoolNameLookup = {};
+      {% for school in schools %}
+      window.schoolNameLookup['{{ school.value }}'] = '{{ school.label }}';
+      {% endfor %}
+    </script>
+    <script src="{% static 'js/user.js' %}" defer></script>
+  </body>
+</html>
+
+

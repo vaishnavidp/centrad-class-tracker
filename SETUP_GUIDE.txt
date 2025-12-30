@@ -1,0 +1,192 @@
+╔════════════════════════════════════════════════════════════════════════╗
+║          CENTRADO CLASS TRACKER - DJANGO BACKEND SETUP GUIDE          ║
+║                         Quick Start Instructions                       ║
+╚════════════════════════════════════════════════════════════════════════╝
+
+🚀 STEP-BY-STEP SETUP INSTRUCTIONS
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 1: Install Python
+───────────────────────
+  ✓ Download Python 3.8+ from https://www.python.org/downloads/
+  ✓ During installation, CHECK "Add Python to PATH"
+  ✓ Verify installation:
+    > python --version
+
+STEP 2: Create Virtual Environment
+───────────────────────────────────
+  Open PowerShell in the project folder and run:
+  
+  > python -m venv venv
+  > venv\Scripts\Activate.ps1
+  
+  Note: If you get an error about execution policy, run:
+  > Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+
+STEP 3: Install Dependencies
+─────────────────────────────
+  With the virtual environment activated:
+  
+  > pip install -r requirements.txt
+  
+  This will install:
+  - Django 4.2.7
+  - django-crispy-forms
+  - crispy-bootstrap4
+  - Pillow
+
+STEP 4: Initialize Database
+────────────────────────────
+  > python manage.py makemigrations
+  > python manage.py migrate
+  
+  This creates the SQLite database with all necessary tables.
+
+STEP 5: Create Admin Account
+─────────────────────────────
+  > python manage.py createsuperuser
+  
+  Enter:
+  - Username (e.g., admin)
+  - Email (optional)
+  - Password (will be hidden while typing)
+  - Confirm password
+
+STEP 6: Create Teacher Accounts
+────────────────────────────────
+  Option A - Using Django Admin:
+    1. Start the server (see Step 7)
+    2. Go to http://127.0.0.1:8000/admin/
+    3. Login with superuser credentials
+    4. Click "Users" → "Add user"
+    5. Create accounts for teachers
+  
+  Option B - Using Django Shell:
+    > python manage.py shell
+    
+    Then type:
+    >>> from django.contrib.auth.models import User
+    >>> User.objects.create_user('teacher1', 'teacher1@example.com', 'password123')
+    >>> exit()
+
+STEP 7: Start the Server
+─────────────────────────
+  > python manage.py runserver
+  
+  The server will start at: http://127.0.0.1:8000/
+  
+  To stop the server: Press Ctrl+C
+
+STEP 8: Access the Application
+───────────────────────────────
+  1. Open browser: http://127.0.0.1:8000/
+  2. Login with teacher credentials
+  3. Start tracking classroom activities!
+
+═══════════════════════════════════════════════════════════════════════════
+
+📁 FOLDER STRUCTURE CREATED
+═══════════════════════════════════════════════════════════════════════════
+
+centrad/
+├── centrad_project/      ← Django project settings
+├── tracker/              ← Main application (models, views, urls)
+├── templates/            ← HTML templates (login, dashboard)
+├── static/               ← CSS, JS, images
+├── manage.py            ← Django management script
+└── requirements.txt     ← Python dependencies
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎯 FEATURES OF YOUR APPLICATION
+═══════════════════════════════════════════════════════════════════════════
+
+✓ Secure Login System
+✓ Interactive Calendar Interface
+✓ Daily Report Creation & Management
+✓ Classroom Session Tracking
+✓ Star Student Recognition
+✓ Media Upload (Photos/Videos)
+✓ Personal Notes & Tasks
+✓ Dashboard Analytics
+✓ Report Filtering & Search
+✓ CSV Export Functionality
+
+═══════════════════════════════════════════════════════════════════════════
+
+🔧 COMMON COMMANDS
+═══════════════════════════════════════════════════════════════════════════
+
+Start Server:
+  > python manage.py runserver
+
+Run on Different Port:
+  > python manage.py runserver 8080
+
+Create New User:
+  > python manage.py createsuperuser
+
+Update Database:
+  > python manage.py makemigrations
+  > python manage.py migrate
+
+Collect Static Files:
+  > python manage.py collectstatic
+
+Open Django Shell:
+  > python manage.py shell
+
+═══════════════════════════════════════════════════════════════════════════
+
+❓ TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════════════════
+
+Problem: Module not found error
+Solution: Make sure virtual environment is activated
+  > venv\Scripts\Activate.ps1
+
+Problem: Port already in use
+Solution: Use a different port
+  > python manage.py runserver 8080
+
+Problem: Static files not loading
+Solution: Clear browser cache (Ctrl + Shift + R)
+
+Problem: Database errors
+Solution: Delete db.sqlite3 and re-run migrations
+  > del db.sqlite3
+  > python manage.py migrate
+
+═══════════════════════════════════════════════════════════════════════════
+
+🔐 DEFAULT LOGIN CREDENTIALS
+═══════════════════════════════════════════════════════════════════════════
+
+After setup, use the credentials you created in Step 5 and Step 6.
+
+Example:
+  Username: teacher1
+  Password: password123
+
+═══════════════════════════════════════════════════════════════════════════
+
+📞 SUPPORT
+═══════════════════════════════════════════════════════════════════════════
+
+For detailed documentation, refer to README.md
+
+For issues, check:
+  - Django documentation: https://docs.djangoproject.com/
+  - Python documentation: https://docs.python.org/
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎉 You're all set! Start the server and begin tracking classroom activities!
+
+═══════════════════════════════════════════════════════════════════════════
+
+
+
+
+
+

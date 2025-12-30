@@ -1,0 +1,301 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║          CENTRADO CLASS TRACKER - SYSTEM ARCHITECTURE                    ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                         APPLICATION FLOW DIAGRAM                         │
+└──────────────────────────────────────────────────────────────────────────┘
+
+                    ┌─────────────────────────┐
+                    │   User Opens Browser    │
+                    └───────────┬─────────────┘
+                                │
+                                ▼
+                    ┌─────────────────────────┐
+                    │   Navigate to Website   │
+                    │  http://127.0.0.1:8000  │
+                    └───────────┬─────────────┘
+                                │
+                                ▼
+                ┌───────────────────────────────────┐
+                │     Django URL Router             │
+                │   centrad_project/urls.py         │
+                └───────────┬───────────────────────┘
+                            │
+                            ▼
+                ┌───────────────────────────────────┐
+                │      tracker/urls.py              │
+                │   Maps URLs to Views              │
+                └───────────┬───────────────────────┘
+                            │
+                ┌───────────┴───────────┐
+                │                       │
+                ▼                       ▼
+    ┌───────────────────┐   ┌─────────────────────┐
+    │   Login View      │   │   Dashboard View    │
+    │  (Not logged in)  │   │   (Logged in)       │
+    └─────────┬─────────┘   └──────────┬──────────┘
+              │                        │
+              ▼                        ▼
+    ┌───────────────────┐   ┌─────────────────────┐
+    │  login.html       │   │  dashboard.html     │
+    │  (Login Page)     │   │  (Your user.html)   │
+    └─────────┬─────────┘   └──────────┬──────────┘
+              │                        │
+              │ Submit Form            │ Interact
+              ▼                        ▼
+    ┌───────────────────┐   ┌─────────────────────┐
+    │   Authenticate    │   │  JavaScript Logic   │
+    │   Django Auth     │   │    (user.js)        │
+    └─────────┬─────────┘   └──────────┬──────────┘
+              │                        │
+              │ Success                │ Save Data
+              ▼                        ▼
+    ┌───────────────────┐   ┌─────────────────────┐
+    │  Redirect to      │   │   LocalStorage      │
+    │   Dashboard       │   │   (Client-side)     │
+    └───────────────────┘   └─────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                         DATABASE ARCHITECTURE                            │
+└──────────────────────────────────────────────────────────────────────────┘
+
+                        ┌─────────────────────┐
+                        │       User          │
+                        │   (Django Auth)     │
+                        └──────────┬──────────┘
+                                   │
+                        ┌──────────┴──────────┬───────────────┐
+                        │                     │               │
+                        ▼                     ▼               ▼
+            ┌───────────────────┐ ┌──────────────────┐ ┌─────────────┐
+            │   UserProfile     │ │   DailyReport    │ │   (Admin)   │
+            │                   │ │                  │ │             │
+            │ - Phone Number    │ │ - Report Date    │ └─────────────┘
+            │ - School          │ │ - Mode of Work   │
+            │ - Designation     │ │ - School Name    │
+            └───────────────────┘ │ - Notes          │
+                                  └────────┬─────────┘
+                                           │
+                        ┌──────────────────┴──────────────┐
+                        │                                 │
+                        ▼                                 ▼
+            ┌────────────────────┐          ┌───────────────────┐
+            │ ClassroomSession   │          │   StarStudent     │
+            │                    │          │                   │
+            │ - Grade            │          │ - Student Name    │
+            │ - Section          │          │ - Grade           │
+            │ - Topic            │          │ - Section         │
+            │ - Kit              │          └───────────────────┘
+            │ - Reactions        │
+            └────────────────────┘
+                        │
+                        ▼
+            ┌────────────────────┐
+            │   ReportMedia      │
+            │                    │
+            │ - File Upload      │
+            │ - Uploaded At      │
+            └────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                         FOLDER STRUCTURE                                 │
+└──────────────────────────────────────────────────────────────────────────┘
+
+centrad/
+│
+├── 🔧 PROJECT CONFIGURATION
+│   └── centrad_project/
+│       ├── settings.py      ← Database, static files, apps
+│       ├── urls.py          ← Main URL routing
+│       ├── wsgi.py          ← Web server gateway
+│       └── asgi.py          ← Async server gateway
+│
+├── 🎯 MAIN APPLICATION
+│   └── tracker/
+│       ├── models.py        ← Database models
+│       ├── views.py         ← View logic
+│       ├── urls.py          ← App URL routing
+│       ├── admin.py         ← Admin configuration
+│       └── tests.py         ← Unit tests
+│
+├── 🎨 FRONTEND
+│   ├── templates/
+│   │   └── tracker/
+│   │       ├── login.html      ← Login page
+│   │       └── dashboard.html  ← Your user interface
+│   │
+│   └── static/
+│       ├── css/
+│       │   └── user.css        ← Styling
+│       ├── js/
+│       │   └── user.js         ← JavaScript logic
+│       └── images/
+│           └── logo.png        ← Logo image
+│
+├── 💾 DATABASE
+│   └── db.sqlite3            ← SQLite database
+│
+├── 📚 DOCUMENTATION
+│   ├── README.md             ← Full documentation
+│   ├── QUICK_START.md        ← Quick reference
+│   ├── SETUP_GUIDE.txt       ← Setup instructions
+│   ├── PROJECT_SUMMARY.md    ← Project overview
+│   └── ARCHITECTURE.txt      ← This file
+│
+└── 🚀 SCRIPTS
+    ├── manage.py             ← Django management
+    ├── setup.bat             ← Auto setup
+    └── start_server.bat      ← Quick start
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    REQUEST/RESPONSE CYCLE                                │
+└──────────────────────────────────────────────────────────────────────────┘
+
+1. Browser Request
+   │
+   └──> 2. URL Dispatcher (urls.py)
+        │
+        └──> 3. View Function (views.py)
+             │
+             ├──> 4a. Query Database (models.py)
+             │    │
+             │    └──> 5a. Return Data
+             │         │
+             └──> 4b. Process Logic
+                  │
+                  └──> 6. Render Template (templates/)
+                       │
+                       └──> 7. Include Static Files (static/)
+                            │
+                            └──> 8. Return HTML Response
+                                 │
+                                 └──> Browser Display
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    AUTHENTICATION FLOW                                   │
+└──────────────────────────────────────────────────────────────────────────┘
+
+Step 1: User visits site
+   │
+   └──> Check if authenticated?
+        │
+        ├── YES ──> Redirect to dashboard
+        │
+        └── NO ──> Show login page
+                │
+                └──> User enters credentials
+                     │
+                     └──> Django authenticates
+                          │
+                          ├── VALID ──> Create session
+                          │            │
+                          │            └──> Redirect to dashboard
+                          │
+                          └── INVALID ──> Show error message
+
+Step 2: User on dashboard
+   │
+   └──> Every request checks @login_required
+        │
+        ├── Authenticated ──> Allow access
+        │
+        └── Not authenticated ──> Redirect to login
+
+Step 3: User clicks logout
+   │
+   └──> Django destroys session
+        │
+        └──> Redirect to login page
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    DATA FLOW                                             │
+└──────────────────────────────────────────────────────────────────────────┘
+
+Frontend (user.js)              Backend (Django)
+      │                               │
+      │  1. User fills form           │
+      │                               │
+      │  2. JavaScript saves to       │
+      │     LocalStorage              │
+      │                               │
+      │  3. (Optional) Send to        │
+      │     Django API                │
+      │  ─────────────────────────>  │
+      │                               │
+      │                        4. Validate data
+      │                               │
+      │                        5. Save to database
+      │                          (models.py)
+      │                               │
+      │  6. Return success/error      │
+      │  <─────────────────────────   │
+      │                               │
+      │  7. Update UI                 │
+      │                               │
+
+Note: Currently, your frontend uses LocalStorage. The Django
+      backend is ready to accept and store data when you're
+      ready to integrate!
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    SECURITY LAYERS                                       │
+└──────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│  Layer 1: Authentication                                                │
+│  ├─ Django's built-in User model                                       │
+│  ├─ Password hashing (PBKDF2)                                          │
+│  └─ Session management                                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Layer 2: Authorization                                                 │
+│  ├─ @login_required decorators                                         │
+│  ├─ Permission checks                                                  │
+│  └─ User-specific data filtering                                       │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Layer 3: CSRF Protection                                               │
+│  ├─ CSRF tokens in forms                                               │
+│  ├─ Django middleware                                                  │
+│  └─ Cookie-based validation                                            │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Layer 4: SQL Injection Prevention                                      │
+│  ├─ Django ORM (parameterized queries)                                 │
+│  └─ No raw SQL execution                                               │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    DEPLOYMENT READINESS                                  │
+└──────────────────────────────────────────────────────────────────────────┘
+
+DEVELOPMENT MODE (Current)
+├─ SQLite database
+├─ DEBUG = True
+├─ Development server
+└─ Local static files
+
+PRODUCTION MODE (Future)
+├─ PostgreSQL database
+├─ DEBUG = False
+├─ WSGI server (Gunicorn)
+├─ Nginx reverse proxy
+├─ Static files on CDN
+└─ HTTPS/SSL enabled
+
+═══════════════════════════════════════════════════════════════════════════
+
+                        🎉 SYSTEM COMPLETE 🎉
+
+This architecture provides:
+  ✓ Secure authentication
+  ✓ Scalable database design
+  ✓ Clean separation of concerns
+  ✓ Professional structure
+  ✓ Production-ready foundation
+
+═══════════════════════════════════════════════════════════════════════════
+
+
+
+
+
+

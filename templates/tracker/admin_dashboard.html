@@ -1,0 +1,623 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centrad Admin Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+  </head>
+  <body class="admin-body">
+    <div class="admin-background" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+    <div class="admin-shell">
+      <header class="admin-header">
+        <div class="branding">
+          <img src="{% static 'images/logo.png' %}" alt="Centrad logo" class="brand-logo">
+          <div>
+            <p class="eyebrow">Centrad Insights</p>
+            <h1>Admin Control Center</h1>
+            <p class="subheading">Monitor trainer activity, submissions, and classroom impact.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="chip">Signed in as {{ request.user.get_full_name|default:request.user.username }}</span>
+          <div class="header-buttons">
+            {% if user.is_superuser %}
+            <a href="/admin/" class="btn btn-ghost" target="_blank">Django Admin</a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="btn btn-primary">Logout</a>
+          </div>
+        </div>
+      </header>
+
+      <section class="panel quick-actions-panel" aria-label="Quick actions" style="margin-bottom: 2rem;">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">Quick Access</p>
+            <h2>Admin Management Tools</h2>
+          </div>
+        </header>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+          <article style="background: var(--admin-gray-50); padding: 1.5rem; border-radius: 8px; border-left: 4px solid var(--admin-primary);">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.125rem;">User Management</h3>
+            <p style="font-size: 0.875rem; color: var(--admin-gray-600); margin: 0 0 1rem 0;">Create, edit, and manage user accounts</p>
+            <a href="{% url 'manage_users' %}" class="btn btn-primary">Manage Users →</a>
+          </article>
+          <article style="background: var(--admin-gray-50); padding: 1.5rem; border-radius: 8px; border-left: 4px solid var(--admin-success);">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.125rem;">View All Reports</h3>
+            <p style="font-size: 0.875rem; color: var(--admin-gray-600); margin: 0 0 1rem 0;">View and filter all submitted reports</p>
+            <a href="{% url 'view_all_reports' %}" class="btn btn-primary">View Reports →</a>
+          </article>
+          <article style="background: var(--admin-gray-50); padding: 1.5rem; border-radius: 8px; border-left: 4px solid var(--admin-warning);">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.125rem;">Dropdown Options</h3>
+            <p style="font-size: 0.875rem; color: var(--admin-gray-600); margin: 0 0 1rem 0;">Manage schools, topics, kits, and more</p>
+            <a href="{% url 'manage_dropdowns' %}" class="btn btn-primary">Manage Dropdowns →</a>
+          </article>
+          {% if user.is_superuser %}
+          <article style="background: var(--admin-gray-50); padding: 1.5rem; border-radius: 8px; border-left: 4px solid var(--admin-gray-600);">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.125rem;">Django Admin</h3>
+            <p style="font-size: 0.875rem; color: var(--admin-gray-600); margin: 0 0 1rem 0;">Full database management interface</p>
+            <a href="/admin/" class="btn btn-ghost" target="_blank">Open Django Admin →</a>
+          </article>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="summary-grid" aria-label="Overall metrics">
+        <article class="summary-card">
+          <p>Total Trainers</p>
+          <h2>{{ summary.total_users }}</h2>
+          <span>Active accounts in the system</span>
+        </article>
+        <article class="summary-card">
+          <p>Total Reports</p>
+          <h2>{{ summary.total_reports }}</h2>
+          <span>Lifetime submissions</span>
+        </article>
+        <article class="summary-card">
+          <p>On-site Visits</p>
+          <h2>{{ summary.onsite_reports }}</h2>
+          <span>Mode: At School</span>
+        </article>
+        <article class="summary-card">
+          <p>Remote Days</p>
+          <h2>{{ summary.remote_reports }}</h2>
+          <span>Mode: Work From Home</span>
+        </article>
+        <article class="summary-card">
+          <p>Active (7 days)</p>
+          <h2>{{ summary.active_users_recent }}</h2>
+          <span>Trainers with a recent report</span>
+        </article>
+        <article class="summary-card">
+          <p>Schools Covered</p>
+          <h2>{{ summary.schools_covered }}</h2>
+          <span>Unique campuses</span>
+        </article>
+        <article class="summary-card">
+          <p>Last Submission</p>
+          <h2>
+            {% if summary.last_submission %}
+              {{ summary.last_submission|date:"j M Y" }}
+            {% else %}
+              —
+            {% endif %}
+          </h2>
+          <span>Most recent report date</span>
+        </article>
+        <article class="summary-card">
+          <p>Reports (7 days)</p>
+          <h2>{{ summary.recent_reports_7d|default:0 }}</h2>
+          <span>Submissions this week</span>
+        </article>
+        <article class="summary-card">
+          <p>Reports (30 days)</p>
+          <h2>{{ summary.monthly_reports|default:0 }}</h2>
+          <span>Submissions this month</span>
+        </article>
+        <article class="summary-card">
+          <p>Total Sessions</p>
+          <h2>{{ summary.total_sessions|default:0 }}</h2>
+          <span>Classroom sessions logged</span>
+        </article>
+        <article class="summary-card star-students-card">
+          <p>Star Students</p>
+          <h2>{{ summary.total_star_students|default:0 }}</h2>
+          <span>Total star students recognized</span>
+        </article>
+      </section>
+
+      <section class="panel user-panel" aria-label="User overview">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">Team Snapshot</p>
+            <h2>User Overview</h2>
+          </div>
+          <div class="panel-tools">
+            <input
+              type="search"
+              id="user-search"
+              placeholder="Search name, email, or trainer ID"
+              aria-label="Search users"
+            >
+            <span id="user-count">{{ user_records|length }} users</span>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Trainer ID</th>
+                <th>Phone</th>
+                <th>Total Reports</th>
+                <th>On-site</th>
+                <th>Remote</th>
+                <th>Last Report</th>
+                <th>Schools</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for record in user_records %}
+                <tr
+                  data-user-row
+                  data-user-search="
+                    {{ record.user.get_full_name|default:record.user.username|lower }}
+                    {{ record.user.email|lower }}
+                    {{ record.profile.trainer_id|default:''|lower }}
+                    {{ record.user.username|lower }}
+                  "
+                >
+                  <td>
+                    <div class="user-meta">
+                      <strong>{{ record.user.get_full_name|default:record.user.username }}</strong>
+                      <span>{{ record.user.email }}</span>
+                    </div>
+                  </td>
+                  <td>{{ record.profile.trainer_id|default:"—" }}</td>
+                  <td>{{ record.profile.phone_number|default:"—" }}</td>
+                  <td>{{ record.total_reports }}</td>
+                  <td>{{ record.onsite_reports }}</td>
+                  <td>{{ record.remote_reports }}</td>
+                  <td>
+                    {% if record.last_report %}
+                      {{ record.last_report|date:"j M Y" }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if record.schools %}
+                      {{ record.schools|join:", " }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td>
+                    <button
+                      class="btn btn-small"
+                      type="button"
+                      data-detail-target="user-detail-{{ record.user.id }}"
+                      aria-expanded="false"
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="9" class="empty-state">
+                    No users found.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {% for record in user_records %}
+        <section
+          class="panel user-detail"
+          id="user-detail-{{ record.user.id }}"
+          data-user-detail
+          hidden
+          aria-label="Detailed information for {{ record.user.get_full_name|default:record.user.username }}"
+        >
+          <header class="panel-header">
+            <div>
+              <p class="eyebrow">User Detail</p>
+              <h2>{{ record.user.get_full_name|default:record.user.username }}</h2>
+              <p class="subheading">{{ record.user.email }}</p>
+            </div>
+            <button class="btn btn-ghost" type="button" data-close-detail>Close</button>
+          </header>
+
+          <div class="detail-grid">
+            <article class="detail-card">
+              <h3>User Profile</h3>
+              <dl>
+                <div>
+                  <dt>Trainer ID</dt>
+                  <dd>{{ record.profile.trainer_id|default:"Not set" }}</dd>
+                </div>
+                <div>
+                  <dt>Designation</dt>
+                  <dd>{{ record.profile.designation|default:"—" }}</dd>
+                </div>
+                <div>
+                  <dt>Phone</dt>
+                  <dd>{{ record.profile.phone_number|default:"—" }}</dd>
+                </div>
+                <div>
+                  <dt>Joined</dt>
+                  <dd>{{ record.user.date_joined|date:"j M Y" }}</dd>
+                </div>
+                <div>
+                  <dt>Last Login</dt>
+                  <dd>
+                    {% if record.user.last_login %}
+                      {{ record.user.last_login|date:"j M Y, H:i" }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </dd>
+                </div>
+              </dl>
+            </article>
+
+            <article class="detail-card">
+              <h3>Reporting Stats</h3>
+              <dl>
+                <div>
+                  <dt>Total Reports</dt>
+                  <dd>{{ record.total_reports }}</dd>
+                </div>
+                <div>
+                  <dt>On-site</dt>
+                  <dd>{{ record.onsite_reports }}</dd>
+                </div>
+                <div>
+                  <dt>Remote</dt>
+                  <dd>{{ record.remote_reports }}</dd>
+                </div>
+                <div>
+                  <dt>Classes Logged</dt>
+                  <dd>{{ record.session_count }}</dd>
+                </div>
+                <div>
+                  <dt>Star Students Logged</dt>
+                  <dd>{{ record.star_student_count }}</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+
+          <section class="report-section" aria-label="Recent reports">
+            <header class="section-header">
+              <div>
+                <p class="eyebrow">Latest Activity</p>
+                <h3>Recent Reports</h3>
+              </div>
+              <span>
+                {% if record.recent_reports %}
+                  Showing {{ record.recent_reports|length }} most recent entries
+                {% else %}
+                  No submissions yet
+                {% endif %}
+              </span>
+            </header>
+
+            {% if record.recent_reports %}
+              <div class="report-list">
+                {% for report in record.recent_reports %}
+                  <article class="report-card">
+                    <header>
+                      <div>
+                        <p class="report-date">{{ report.report_date|date:"l, j M Y" }}</p>
+                        <h4>{{ report.get_school_name_display }}</h4>
+                      </div>
+                      <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span class="chip">{{ report.get_mode_of_work_display }}</span>
+                        <button class="btn btn-small btn-primary view-report-modal" data-report-id="{{ report.id }}" style="margin-left: 0.5rem;">
+                          View Details
+                        </button>
+                      </div>
+                    </header>
+
+                    <div class="report-meta">
+                      <div>
+                        <strong>General Notes</strong>
+                        <p>{{ report.general_notes|default:"—" }}</p>
+                      </div>
+                      <div>
+                        <strong>Extension Activities</strong>
+                        {% if report.teacher_training_summary or report.mentor_student_summary or report.other_extension %}
+                          <ul>
+                            {% if report.teacher_training_summary %}
+                              <li><span>Teacher Training:</span> {{ report.teacher_training_summary }}</li>
+                            {% endif %}
+                            {% if report.mentor_student_summary %}
+                              <li><span>Mentoring:</span> {{ report.mentor_student_summary }}</li>
+                            {% endif %}
+                            {% if report.other_extension %}
+                              <li><span>Other:</span> {{ report.other_extension }}</li>
+                            {% endif %}
+                          </ul>
+                        {% else %}
+                          <p>—</p>
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    {% if report.sessions.all %}
+                      {% with sessions=report.sessions.all %}
+                        {% if sessions %}
+                          <div class="subsection">
+                            <strong>Classroom Sessions</strong>
+                            <div class="session-grid">
+                              {% for session in sessions %}
+                                <div class="session-card">
+                                  <p><span>Grade:</span> {{ session.grade }}</p>
+                                  <p><span>Section:</span> {{ session.get_section_display|default:"—" }}</p>
+                                  <p><span>Topic:</span> {{ session.get_topic_display|default:"—" }}</p>
+                                  <p><span>Kit:</span> {{ session.get_kit_display|default:"—" }}</p>
+                                  <p><span>Reaction:</span> {{ session.student_reaction|default:"—" }}</p>
+                                </div>
+                              {% endfor %}
+                            </div>
+                          </div>
+                        {% endif %}
+                      {% endwith %}
+                    {% endif %}
+
+                    <div class="subsection">
+                      <strong>Feedback & Wrap-up</strong>
+                      <div class="feedback-grid">
+                        <p><span>Met Leadership:</span> {{ report.get_met_leadership_display }}</p>
+                        <p><span>Materials Working:</span> {{ report.get_materials_working_display }}</p>
+                        <p><span>3D Printer Checked:</span> {{ report.get_checked_3d_printer_display }}</p>
+                      </div>
+                      {% if report.school_feedback %}
+                        <p><span>School Feedback:</span> {{ report.school_feedback }}</p>
+                      {% endif %}
+                      {% if report.materials_issue %}
+                        <p><span>Materials Issue:</span> {{ report.materials_issue }}</p>
+                      {% endif %}
+                      {% if report.printer_activity %}
+                        <p><span>Printer Activity:</span> {{ report.printer_activity }}</p>
+                      {% endif %}
+                      {% if report.additional_feedback %}
+                        <p><span>Additional Notes:</span> {{ report.additional_feedback }}</p>
+                      {% endif %}
+                    </div>
+
+                    {% with stars=report.star_students.all %}
+                      {% if stars %}
+                        <div class="subsection star-students-subsection">
+                          <strong>Star Students</strong>
+                          <ul class="star-list">
+                            {% for student in stars %}
+                              <li>{{ student.student_name }} — Grade {{ student.grade }} {{ student.get_section_display }}</li>
+                            {% endfor %}
+                          </ul>
+                        </div>
+                      {% endif %}
+                    {% endwith %}
+
+                    {% with media=report.media_files.all %}
+                      {% if media %}
+                        <div class="subsection">
+                          <strong>Attachments</strong>
+                          <ul class="attachment-list">
+                            {% for file in media %}
+                              <li>
+                                <a href="{{ file.file.url }}" target="_blank" rel="noopener">
+                                  {{ file.file.name }}
+                                </a>
+                              </li>
+                            {% endfor %}
+                          </ul>
+                        </div>
+                      {% endif %}
+                    {% endwith %}
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="empty-state">No submissions from this user yet.</p>
+            {% endif %}
+          </section>
+        </section>
+      {% endfor %}
+    </div>
+
+    <!-- Report Detail Modal -->
+    <div class="modal-overlay" id="reportModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); z-index: 1000; overflow-y: auto; padding: 2rem;">
+        <div class="modal-content" style="background: white; border-radius: 12px; max-width: 900px; width: 100%; margin: 2rem auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);">
+            <div class="modal-header" style="display: flex; justify-content: space-between; align-items: flex-start; padding: 2rem; border-bottom: 1px solid var(--admin-gray-200); background: linear-gradient(135deg, var(--admin-primary), #667eea); color: white; border-radius: 12px 12px 0 0;">
+                <div>
+                    <h2 id="modalTitle" style="margin: 0; font-size: 1.75rem;">Report Details</h2>
+                    <p id="modalSubtitle" style="margin: 0.5rem 0 0 0; opacity: 0.9; font-size: 0.95rem;"></p>
+                </div>
+                <button class="modal-close" id="closeModal" aria-label="Close modal" style="background: rgba(255, 255, 255, 0.2); border: none; color: white; font-size: 1.75rem; cursor: pointer; width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody" style="padding: 2rem; max-height: calc(100vh - 300px); overflow-y: auto;">
+                <div style="text-align: center; padding: 3rem;">
+                    <div style="border: 4px solid var(--admin-gray-200); border-top: 4px solid var(--admin-primary); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 1rem;"></div>
+                    <p>Loading report details...</p>
+                </div>
+            </div>
+            <div class="modal-footer" style="padding: 1.5rem 2rem; border-top: 1px solid var(--admin-gray-200); display: flex; gap: 1rem; justify-content: flex-end; background: var(--admin-gray-50); border-radius: 0 0 12px 12px;">
+                <button class="btn btn-success" id="exportBtn" style="display: none;">📊 Export to CSV</button>
+                <button class="btn btn-ghost" id="closeModalFooter">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/admin_dashboard.js' %}" defer></script>
+    <script>
+        // Add modal styles dynamically
+        const style = document.createElement('style');
+        style.textContent = `
+            .modal-overlay.active { display: flex !important; align-items: flex-start; justify-content: center; }
+            @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+            .modal-section { margin-bottom: 2rem; }
+            .modal-section h3 { font-size: 1.25rem; color: var(--admin-gray-900); margin: 0 0 1rem 0; padding-bottom: 0.5rem; border-bottom: 2px solid var(--admin-primary); }
+            .modal-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+            .modal-info-item { background: var(--admin-gray-50); padding: 1rem; border-radius: 8px; }
+            .modal-info-item strong { display: block; font-size: 0.8rem; text-transform: uppercase; color: var(--admin-gray-600); margin-bottom: 0.5rem; }
+            .modal-info-item p { margin: 0; color: var(--admin-gray-900); }
+            .modal-text-block { background: var(--admin-gray-50); padding: 1.25rem; border-radius: 8px; margin-bottom: 1rem; }
+            .modal-text-block strong { display: block; font-size: 0.875rem; color: var(--admin-gray-700); margin-bottom: 0.5rem; }
+            .modal-text-block p { margin: 0; color: var(--admin-gray-900); line-height: 1.6; }
+            .modal-sessions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+            .modal-session-card { background: var(--admin-gray-50); padding: 1.25rem; border-radius: 8px; border-left: 4px solid var(--admin-primary); }
+            .modal-session-card p { margin: 0.5rem 0; font-size: 0.9rem; }
+            .modal-session-card p span { font-weight: 600; color: var(--admin-gray-700); }
+            .modal-star-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.75rem; }
+            .modal-star-list li { background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%); padding: 1rem; border-radius: 8px; color: #333; font-weight: 500; }
+            .modal-close:hover { background: rgba(255, 255, 255, 0.3) !important; }
+        `;
+        document.head.appendChild(style);
+
+        // Wait for DOM to load
+        document.addEventListener('DOMContentLoaded', function() {
+            const modal = document.getElementById('reportModal');
+            const modalBody = document.getElementById('modalBody');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalSubtitle = document.getElementById('modalSubtitle');
+            const closeModal = document.getElementById('closeModal');
+            const closeModalFooter = document.getElementById('closeModalFooter');
+            const exportBtn = document.getElementById('exportBtn');
+            let currentReportId = null;
+
+            // Add event listeners to all view report buttons
+            document.querySelectorAll('.view-report-modal').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    currentReportId = this.getAttribute('data-report-id');
+                    openModal(currentReportId);
+                });
+            });
+
+            function openModal(reportId) {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                loadReportDetails(reportId);
+            }
+
+            function closeModalFn() {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+                currentReportId = null;
+            }
+
+            closeModal.addEventListener('click', closeModalFn);
+            closeModalFooter.addEventListener('click', closeModalFn);
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modal.classList.contains('active')) {
+                    closeModalFn();
+                }
+            });
+
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModalFn();
+                }
+            });
+
+            function loadReportDetails(reportId) {
+                modalBody.innerHTML = '<div style="text-align: center; padding: 3rem;"><div style="border: 4px solid var(--admin-gray-200); border-top: 4px solid var(--admin-primary); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 1rem;"></div><p>Loading report details...</p></div>';
+                exportBtn.style.display = 'none';
+
+                fetch(`/api/reports/${reportId}/detail/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        displayReportDetails(data);
+                        exportBtn.style.display = 'inline-block';
+                        exportBtn.onclick = () => window.location.href = `/api/reports/${reportId}/export/`;
+                    })
+                    .catch(error => {
+                        modalBody.innerHTML = '<div style="text-align: center; padding: 3rem;"><p style="color: var(--admin-danger);">Error loading report details.</p></div>';
+                        console.error('Error:', error);
+                    });
+            }
+
+            function displayReportDetails(data) {
+                modalTitle.textContent = `Report by ${data.user.name}`;
+                modalSubtitle.textContent = `${data.formatted_date} • ${data.school_name_display} • ${data.mode_of_work_display}`;
+
+                let html = `
+                    <div class="modal-section">
+                        <h3>Trainer Information</h3>
+                        <div class="modal-info-grid">
+                            <div class="modal-info-item"><strong>Name</strong><p>${data.user.name}</p></div>
+                            <div class="modal-info-item"><strong>Email</strong><p>${data.user.email}</p></div>
+                            ${data.user.trainer_id ? `<div class="modal-info-item"><strong>Trainer ID</strong><p>${data.user.trainer_id}</p></div>` : ''}
+                        </div>
+                    </div>
+                    <div class="modal-section">
+                        <h3>Report Details</h3>
+                        <div class="modal-info-grid">
+                            <div class="modal-info-item"><strong>School</strong><p>${data.school_name_display}</p></div>
+                            <div class="modal-info-item"><strong>Mode of Work</strong><p>${data.mode_of_work_display}</p></div>
+                            <div class="modal-info-item"><strong>Report Date</strong><p>${data.formatted_date}</p></div>
+                        </div>
+                    </div>
+                    ${data.general_notes ? `<div class="modal-section"><h3>General Notes</h3><div class="modal-text-block"><p>${data.general_notes}</p></div></div>` : ''}
+                    ${data.teacher_training_summary || data.mentor_student_summary || data.other_extension ? `
+                    <div class="modal-section">
+                        <h3>Extension Activities</h3>
+                        ${data.teacher_training_summary ? `<div class="modal-text-block"><strong>Teacher Training</strong><p>${data.teacher_training_summary}</p></div>` : ''}
+                        ${data.mentor_student_summary ? `<div class="modal-text-block"><strong>Mentoring</strong><p>${data.mentor_student_summary}</p></div>` : ''}
+                        ${data.other_extension ? `<div class="modal-text-block"><strong>Other</strong><p>${data.other_extension}</p></div>` : ''}
+                    </div>` : ''}
+                    ${data.sessions && data.sessions.length > 0 ? `
+                    <div class="modal-section">
+                        <h3>Classroom Sessions (${data.sessions.length})</h3>
+                        <div class="modal-sessions-grid">
+                            ${data.sessions.map(s => `<div class="modal-session-card"><p><span>Grade:</span> ${s.grade}</p><p><span>Section:</span> ${s.section}</p><p><span>Topic:</span> ${s.topic}</p><p><span>Kit:</span> ${s.kit}</p>${s.student_reaction !== '—' ? `<p><span>Reaction:</span> ${s.student_reaction}</p>` : ''}</div>`).join('')}
+                        </div>
+                    </div>` : ''}
+                    ${data.star_students && data.star_students.length > 0 ? `
+                    <div class="modal-section">
+                        <h3>⭐ Star Students (${data.star_students.length})</h3>
+                        <ul class="modal-star-list">
+                            ${data.star_students.map(st => `<li>🌟 ${st.name} — Grade ${st.grade} ${st.section}</li>`).join('')}
+                        </ul>
+                    </div>` : ''}
+                    <div class="modal-section">
+                        <h3>Feedback & Wrap-up</h3>
+                        <div class="modal-info-grid">
+                            <div class="modal-info-item"><strong>Met Leadership</strong><p>${data.met_leadership || 'Not specified'}</p></div>
+                            <div class="modal-info-item"><strong>Materials Working</strong><p>${data.materials_working || 'Not specified'}</p></div>
+                            <div class="modal-info-item"><strong>3D Printer Checked</strong><p>${data.checked_3d_printer || 'Not specified'}</p></div>
+                        </div>
+                        ${data.school_feedback ? `<div class="modal-text-block"><strong>School Feedback</strong><p>${data.school_feedback}</p></div>` : '<div class="modal-text-block"><strong>School Feedback</strong><p style="color: #9ca3af;">No feedback provided</p></div>'}
+                        ${data.materials_issue ? `<div class="modal-text-block"><strong>Materials Issue</strong><p>${data.materials_issue}</p></div>` : '<div class="modal-text-block"><strong>Materials Issue</strong><p style="color: #9ca3af;">No issues reported</p></div>'}
+                        ${data.printer_activity ? `<div class="modal-text-block"><strong>Printer Activity</strong><p>${data.printer_activity}</p></div>` : '<div class="modal-text-block"><strong>Printer Activity</strong><p style="color: #9ca3af;">No printer activity</p></div>'}
+                        ${data.additional_feedback ? `<div class="modal-text-block"><strong>Additional Feedback</strong><p>${data.additional_feedback}</p></div>` : '<div class="modal-text-block"><strong>Additional Feedback</strong><p style="color: #9ca3af;">No additional feedback</p></div>'}
+                    </div>
+                    ${data.media_files && data.media_files.length > 0 ? `
+                    <div class="modal-section">
+                        <h3>Attachments (${data.media_files.length})</h3>
+                        ${data.media_files.map(f => `<a href="${f.url}" target="_blank" class="btn btn-ghost"style="text-align: left; display: block; margin-bottom: 0.5rem;">📎 ${f.name}</a>`).join('')}
+                    </div>` : ''}
+                `;
+
+                modalBody.innerHTML = html;
+            }
+        });
+    </script>
+  </body>
+</html>
+
+
+

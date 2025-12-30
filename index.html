@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teacher Daily Reporting</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #f5f7fb;
+        color: #1c2333;
+      }
+
+      header {
+        padding: 1.5rem 2rem;
+        background: #243b53;
+        color: #f5f7fb;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.4);
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        letter-spacing: 0.03em;
+      }
+
+      .calendar-container {
+        max-width: 960px;
+        margin: 2rem auto;
+        padding: 1.5rem;
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 12px 30px -20px rgba(36, 59, 83, 0.6);
+      }
+
+      .calendar-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .calendar-controls button {
+        background: #243b53;
+        color: #f5f7fb;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 0.95rem;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+      }
+
+      .calendar-controls button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 18px -14px rgba(36, 59, 83, 0.8);
+      }
+
+      .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0.75rem;
+      }
+
+      .calendar-grid div {
+        text-align: center;
+        padding: 0.75rem 0.5rem;
+      }
+
+      .calendar-grid .day-name {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        color: #556987;
+      }
+
+      .calendar-grid .day {
+        position: relative;
+        border-radius: 12px;
+        background: #f0f4ff;
+        cursor: pointer;
+        transition: transform 120ms ease, background 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      .calendar-grid .day:hover {
+        transform: translateY(-2px);
+        background: #dde7ff;
+        box-shadow: 0 12px 26px -22px rgba(36, 59, 83, 0.8);
+      }
+
+      .calendar-grid .day.empty {
+        background: transparent;
+        cursor: default;
+      }
+
+      .calendar-grid .day.selected {
+        background: #243b53;
+        color: #f5f7fb;
+      }
+
+      dialog {
+        border: none;
+        border-radius: 20px;
+        padding: 0;
+        width: min(960px, 94vw);
+        max-height: 90vh;
+        box-shadow: 0 24px 80px -32px rgba(0, 0, 0, 0.45);
+      }
+
+      dialog::backdrop {
+        background: rgba(17, 27, 45, 0.55);
+        backdrop-filter: blur(4px);
+      }
+
+      .modal {
+        display: flex;
+        flex-direction: column;
+        max-height: 90vh;
+      }
+
+      .modal header {
+        border-radius: 20px 20px 0 0;
+        box-shadow: none;
+      }
+
+      .modal main {
+        padding: 1.5rem 2rem;
+        overflow-y: auto;
+      }
+
+      .breadcrumbs {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      .breadcrumb-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid rgba(36, 59, 83, 0.18);
+        color: #556987;
+        font-size: 0.78rem;
+        font-weight: 600;
+        transition: background 120ms ease, color 120ms ease,
+          border-color 120ms ease;
+      }
+
+      .breadcrumb-step::before {
+        content: attr(data-step);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 50%;
+        background: rgba(36, 59, 83, 0.12);
+        color: inherit;
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .breadcrumb-step.active {
+        background: rgba(36, 59, 83, 0.12);
+        color: #243b53;
+        border-color: rgba(36, 59, 83, 0.32);
+      }
+
+      .modal footer {
+        padding: 1rem 2rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        background: #f8f9fd;
+        border-radius: 0 0 20px 20px;
+        border-top: 1px solid rgba(36, 59, 83, 0.08);
+      }
+
+      .section-title {
+        margin: 2rem 0 0.75rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #243b53;
+      }
+
+      .section-title:first-of-type {
+        margin-top: 0;
+      }
+
+      .form-grid {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .form-row {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .form-row.columns-2 {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+
+      .form-row.columns-3 {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+
+      label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: inline-flex;
+        gap: 0.35rem;
+        align-items: center;
+        margin-bottom: 0.4rem;
+        color: #334e68;
+      }
+
+      input[type="text"],
+      input[type="file"],
+      select,
+      textarea {
+        width: 100%;
+        padding: 0.65rem 0.75rem;
+        border-radius: 10px;
+        border: 1px solid rgba(36, 59, 83, 0.18);
+        background: #ffffff;
+        font-size: 0.95rem;
+        box-sizing: border-box;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+      }
+
+      input[type="file"] {
+        padding: 0.35rem 0.75rem;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 80px;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: #375a7f;
+        box-shadow: 0 0 0 3px rgba(55, 90, 127, 0.18);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 0.75rem;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 10px 24px -26px rgba(36, 59, 83, 0.9);
+      }
+
+      thead {
+        background: #243b53;
+        color: #f5f7fb;
+      }
+
+      th,
+      td {
+        padding: 0.65rem 0.75rem;
+        text-align: left;
+        font-size: 0.85rem;
+        border-bottom: 1px solid rgba(36, 59, 83, 0.12);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: rgba(36, 59, 83, 0.08);
+        color: #243b53;
+        border-radius: 999px;
+        padding: 0.15rem 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .modal-step {
+        display: none;
+        animation: fadeIn 180ms ease;
+      }
+
+      .modal-step.active {
+        display: block;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .step-actions {
+        margin-left: auto;
+        display: flex;
+        gap: 0.75rem;
+      }
+
+      .star-students {
+        border: 1px solid rgba(36, 59, 83, 0.12);
+        border-radius: 14px;
+        background: #f8f9fd;
+        padding: 1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+
+      .star-students-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+        color: #243b53;
+      }
+
+      .star-student-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .star-student-entry {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.75rem;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow: 0 8px 20px -18px rgba(36, 59, 83, 0.6);
+      }
+
+      .star-student-entry .remove-star-student {
+        background: rgba(228, 79, 79, 0.12);
+        color: #a61b1b;
+        border: none;
+        border-radius: 999px;
+        padding: 0.4rem 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+      }
+
+      .star-student-entry .remove-star-student:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 18px -16px rgba(166, 27, 27, 0.45);
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: #243b53;
+        border: 1px solid rgba(36, 59, 83, 0.32);
+      }
+
+      .btn-primary {
+        background: #243b53;
+        color: #f5f7fb;
+        border: none;
+      }
+
+      .btn-secondary:hover,
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        cursor: pointer;
+        box-shadow: 0 12px 22px -16px rgba(36, 59, 83, 0.8);
+      }
+
+      @media (max-width: 768px) {
+        .calendar-controls {
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+
+        .calendar-grid {
+          gap: 0.4rem;
+        }
+
+        dialog {
+          width: 96vw;
+        }
+
+        .modal main {
+          padding: 1.25rem;
+        }
+
+        .modal footer {
+          padding: 0.85rem 1.25rem 1.25rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Teacher Daily Reporting</h1>
+      <div class="badge" id="selected-date-label">Pick a date</div>
+    </header>
+
+    <main class="calendar-container">
+      <div class="calendar-controls">
+        <button type="button" id="prev-month">Previous</button>
+        <h2 id="calendar-title"></h2>
+        <button type="button" id="next-month">Next</button>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+    </main>
+
+    <dialog id="report-modal">
+      <form method="dialog" class="modal" id="report-form">
+        <header>
+          <h1>Daily Report</h1>
+          <div class="badge" id="modal-date-label">Select a date</div>
+        </header>
+        <main>
+          <ol class="breadcrumbs" id="breadcrumbs">
+            <li class="breadcrumb-step active" data-step="1">Mode &amp; School</li>
+            <li class="breadcrumb-step" data-step="2">Classroom Sessions</li>
+            <li class="breadcrumb-step" data-step="3">Extension Activities</li>
+            <li class="breadcrumb-step" data-step="4">Feedback &amp; Wrap-up</li>
+          </ol>
+
+          <section class="modal-step active" data-step-index="0" id="step-general">
+            <h2 class="section-title">Mode &amp; School</h2>
+            <div class="form-grid">
+              <div class="form-row columns-2">
+                <label>
+                  Mode of Work
+                  <select name="modeOfWork" id="modeOfWork" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="wfh">Work From Home</option>
+                    <option value="school">At School</option>
+                  </select>
+                </label>
+                <label>
+                  School Name
+                  <select name="schoolName" id="schoolName" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="npsKoramangala">NPS Koramangala</option>
+                    <option value="npsHsr">NPS HSR</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Notes for the day
+                  <textarea
+                    name="generalNotes"
+                    placeholder="Key focus areas, agendas or reminders for this visit"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="modal-step" data-step-index="1" id="step-classroom">
+            <h2 class="section-title">Classroom Sessions</h2>
+            <p style="font-size: 0.85rem; color: #617699; margin-top: 0;">
+              Capture the highlights for each grade you engaged with today.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Grade</th>
+                  <th>Section</th>
+                  <th>Topic</th>
+                  <th>Kits</th>
+                  <th>Student Reaction</th>
+                </tr>
+              </thead>
+              <tbody id="grade-rows"></tbody>
+            </table>
+          </section>
+
+          <section class="modal-step" data-step-index="2" id="step-extension">
+            <h2 class="section-title">Extension Activities</h2>
+            <div class="form-grid">
+              <div class="form-row">
+                <label>
+                  Teacher Training (optional)
+                  <textarea
+                    name="teacherTrainingSummary"
+                    placeholder="Share topics covered, educator responses, or next steps"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Mentoring Students (optional)
+                  <textarea
+                    name="mentorStudentSummary"
+                    placeholder="Mention focus groups, key achievements, or support required"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Other Extension Activities
+                  <textarea
+                    name="otherExtension"
+                    placeholder="Any clubs, events, or initiatives facilitated"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="modal-step" data-step-index="3" id="step-feedback">
+            <h2 class="section-title">Feedback &amp; Wrap-up</h2>
+            <div class="form-grid">
+              <div class="form-row columns-2">
+                <label>
+                  Met Principal or Teacher?
+                  <select name="metLeadership" id="metLeadership" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </label>
+                <label id="schoolFeedbackWrapper" class="hidden">
+                  Feedback from School
+                  <textarea
+                    name="schoolFeedback"
+                    id="schoolFeedback"
+                    placeholder="Comments, requests, appreciation"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row columns-2">
+                <label>
+                  Are all materials working fine?
+                  <select
+                    name="materialsWorking"
+                    id="materialsWorking"
+                    required
+                  >
+                    <option value="" disabled selected>Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </label>
+                <label id="materialsIssueLabel" class="hidden">
+                  Issue Details
+                  <textarea
+                    name="materialsIssue"
+                    id="materialsIssue"
+                    placeholder="Describe the issue(s)"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row columns-2">
+                <label>
+                  Did you check the working of 3D printer?
+                  <select name="checked3dPrinter" id="checked3dPrinter" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </label>
+                <label id="printerActivityLabel" class="hidden">
+                  Activity Performed
+                  <textarea
+                    name="printerActivity"
+                    id="printerActivity"
+                    placeholder="Mention the activity done"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="form-row">
+                <div class="star-students">
+                  <div class="star-students-header">
+                    <span>Star Students</span>
+                    <button type="button" class="btn-secondary" id="add-star-student">
+                      + Add Student
+                    </button>
+                  </div>
+                  <div class="star-student-list" id="star-student-list"></div>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>
+                  Upload Photos &amp; Videos
+                  <input
+                    type="file"
+                    name="media"
+                    accept="image/*,video/*"
+                    multiple
+                  />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Additional Notes
+                  <textarea
+                    name="additionalFeedback"
+                    placeholder="Any other feedback, observations, or follow-up required"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+          </section>
+        </main>
+        <footer>
+          <button type="reset" class="btn-secondary" id="clear-form">
+            Clear All
+          </button>
+          <div class="step-actions">
+            <button type="button" class="btn-secondary" id="prev-step">
+              Back
+            </button>
+            <button type="button" class="btn-primary" id="next-step">
+              Next
+            </button>
+            <button type="submit" class="btn-primary hidden" id="save-report">
+              Save Report
+            </button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+
+    <script>
+      const calendarGrid = document.getElementById("calendar-grid");
+      const calendarTitle = document.getElementById("calendar-title");
+      const prevMonthBtn = document.getElementById("prev-month");
+      const nextMonthBtn = document.getElementById("next-month");
+      const reportModal = document.getElementById("report-modal");
+      const reportForm = document.getElementById("report-form");
+      const selectedDateLabel = document.getElementById("selected-date-label");
+      const modalDateLabel = document.getElementById("modal-date-label");
+      const materialsWorking = document.getElementById("materialsWorking");
+      const materialsIssueLabel = document.getElementById("materialsIssueLabel");
+      const materialsIssueInput = document.getElementById("materialsIssue");
+      const printerSelect = document.getElementById("checked3dPrinter");
+      const printerActivityLabel = document.getElementById("printerActivityLabel");
+      const printerActivityInput = document.getElementById("printerActivity");
+      const gradeRowsBody = document.getElementById("grade-rows");
+      const modeOfWorkSelect = document.getElementById("modeOfWork");
+      const schoolNameSelect = document.getElementById("schoolName");
+      const steps = Array.from(document.querySelectorAll(".modal-step"));
+      const breadcrumbs = Array.from(document.querySelectorAll(".breadcrumb-step"));
+      const prevStepBtn = document.getElementById("prev-step");
+      const nextStepBtn = document.getElementById("next-step");
+      const saveReportBtn = document.getElementById("save-report");
+      const starStudentList = document.getElementById("star-student-list");
+      const addStarStudentBtn = document.getElementById("add-star-student");
+      const metLeadershipSelect = document.getElementById("metLeadership");
+      const schoolFeedbackWrapper = document.getElementById("schoolFeedbackWrapper");
+      const schoolFeedbackInput = document.getElementById("schoolFeedback");
+
+      const sections = ["Section A", "Section B", "Section C", "Section D", "Section E"];
+      const topics = [
+        "STEM Lab Experiment",
+        "Mathematics Workshop",
+        "Science Demonstration",
+        "Coding Exercise",
+        "Robotics Practice"
+      ];
+      const kits = ["Kit Alpha", "Kit Beta", "Kit Gamma", "Kit Delta"];
+      const grades = Array.from({ length: 12 }, (_, index) => index + 1);
+
+      const today = new Date();
+      let currentMonth = today.getMonth();
+      let currentYear = today.getFullYear();
+      let selectedDate = null;
+      let currentStepIndex = 0;
+      let starStudentCount = 0;
+
+      function populateGradeRows() {
+        if (gradeRowsBody.children.length) {
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        for (let grade = 1; grade <= 12; grade += 1) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="grade-label">Grade ${grade}</td>
+            <td>
+              <select name="grade${grade}Section">
+                <option value="" selected>--</option>
+                ${sections
+                  .map(
+                    (section, index) =>
+                      `<option value="section${String.fromCharCode(65 + index).toLowerCase()}">${section}</option>`
+                  )
+                  .join("")}
+              </select>
+            </td>
+            <td>
+              <select name="grade${grade}Topic">
+                <option value="" selected>--</option>
+                ${topics
+                  .map(
+                    (topic, index) =>
+                      `<option value="topic${index + 1}">${topic}</option>`
+                  )
+                  .join("")}
+              </select>
+            </td>
+            <td>
+              <select name="grade${grade}Kit">
+                <option value="" selected>--</option>
+                ${kits
+                  .map(
+                    (kit, index) => `<option value="kit${index + 1}">${kit}</option>`
+                  )
+                  .join("")}
+              </select>
+            </td>
+            <td>
+              <textarea
+                name="grade${grade}Reaction"
+                placeholder="Observations on engagement, questions, highlights"
+              ></textarea>
+            </td>
+          `;
+          fragment.appendChild(tr);
+        }
+
+        gradeRowsBody.appendChild(fragment);
+      }
+
+      function createCalendar(year, month) {
+        calendarGrid.innerHTML = "";
+
+        const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        dayNames.forEach((day) => {
+          const nameCell = document.createElement("div");
+          nameCell.className = "day-name";
+          nameCell.textContent = day;
+          calendarGrid.appendChild(nameCell);
+        });
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        for (let i = 0; i < firstDay; i += 1) {
+          const emptyCell = document.createElement("div");
+          emptyCell.className = "day empty";
+          calendarGrid.appendChild(emptyCell);
+        }
+
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = new Date(year, month, day);
+          const dayCell = document.createElement("div");
+          dayCell.className = "day";
+          dayCell.textContent = day;
+          dayCell.dataset.date = date.toISOString();
+
+          if (
+            selectedDate &&
+            date.toDateString() === new Date(selectedDate).toDateString()
+          ) {
+            dayCell.classList.add("selected");
+          }
+
+          dayCell.addEventListener("click", () => {
+            selectedDate = date.toISOString();
+            updateSelectedDate(date);
+            openModal();
+            highlightSelectedDate();
+          });
+
+          calendarGrid.appendChild(dayCell);
+        }
+
+        calendarTitle.textContent = dateFormatter.format(
+          new Date(year, month, 1)
+        );
+      }
+
+      function highlightSelectedDate() {
+        document.querySelectorAll(".calendar-grid .day").forEach((dayEl) => {
+          dayEl.classList.remove("selected");
+          if (
+            !dayEl.classList.contains("empty") &&
+            selectedDate &&
+            new Date(dayEl.dataset.date).toDateString() ===
+              new Date(selectedDate).toDateString()
+          ) {
+            dayEl.classList.add("selected");
+          }
+        });
+      }
+
+      function updateSelectedDate(date) {
+        const parts = longDateFormatter.formatToParts(date);
+        const lookup = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+        const formatted = `${lookup.weekday} ${lookup.day} ${lookup.month}, ${lookup.year}`;
+        selectedDateLabel.textContent = formatted;
+        modalDateLabel.textContent = formatted;
+      }
+
+      function openModal() {
+        if (typeof reportModal.showModal === "function") {
+          reportForm.reset();
+          materialsIssueLabel.classList.add("hidden");
+          printerActivityLabel.classList.add("hidden");
+          materialsIssueInput.value = "";
+          printerActivityInput.value = "";
+          toggleSchoolFeedback();
+          resetStarStudents();
+          resetWizard();
+          reportModal.showModal();
+        } else {
+          alert("Modal dialogs are not supported in this browser.");
+        }
+      }
+
+      function closeModal() {
+        if (reportModal.open) {
+          reportModal.close();
+        }
+      }
+
+      function showStep(index) {
+        currentStepIndex = index;
+        steps.forEach((step, stepIndex) => {
+          step.classList.toggle("active", stepIndex === currentStepIndex);
+        });
+        updateBreadcrumbs();
+        updateStepButtons();
+      }
+
+      function updateBreadcrumbs() {
+        breadcrumbs.forEach((crumb, crumbIndex) => {
+          crumb.classList.toggle("active", crumbIndex === currentStepIndex);
+          if (crumbIndex === currentStepIndex) {
+            crumb.setAttribute("aria-current", "step");
+          } else {
+            crumb.removeAttribute("aria-current");
+          }
+        });
+      }
+
+      function updateStepButtons() {
+        if (currentStepIndex === 0) {
+          prevStepBtn.classList.add("hidden");
+        } else {
+          prevStepBtn.classList.remove("hidden");
+        }
+
+        if (currentStepIndex === steps.length - 1) {
+          nextStepBtn.classList.add("hidden");
+          saveReportBtn.classList.remove("hidden");
+        } else {
+          nextStepBtn.classList.remove("hidden");
+          saveReportBtn.classList.add("hidden");
+        }
+      }
+
+      function resetWizard() {
+        showStep(0);
+      }
+
+      function validateStep(stepIndex) {
+        if (stepIndex === 0) {
+          if (!modeOfWorkSelect.value) {
+            modeOfWorkSelect.reportValidity();
+            return false;
+          }
+          if (!schoolNameSelect.value) {
+            schoolNameSelect.reportValidity();
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function createStarStudentEntry() {
+        starStudentCount += 1;
+        const entry = document.createElement("div");
+        entry.className = "star-student-entry";
+        entry.innerHTML = `
+          <input
+            type="text"
+            name="starStudent${starStudentCount}Name"
+            placeholder="Student name"
+            required
+          />
+          <select name="starStudent${starStudentCount}Class" required>
+            <option value="" disabled selected>Class</option>
+            ${grades
+              .map((grade) => `<option value="grade${grade}">Grade ${grade}</option>`)
+              .join("")}
+          </select>
+          <select name="starStudent${starStudentCount}Section" required>
+            <option value="" disabled selected>Section</option>
+            ${sections
+              .map(
+                (section, index) =>
+                  `<option value="section${String.fromCharCode(65 + index).toLowerCase()}">${section}</option>`
+              )
+              .join("")}
+          </select>
+          <button type="button" class="remove-star-student" aria-label="Remove student">
+            Remove
+          </button>
+        `;
+
+        const removeButton = entry.querySelector(".remove-star-student");
+        removeButton.addEventListener("click", () => {
+          if (starStudentList.children.length > 1) {
+            starStudentList.removeChild(entry);
+          } else {
+            entry.querySelectorAll("input, select").forEach((field) => {
+              if (field.tagName === "SELECT") {
+                field.selectedIndex = 0;
+              } else {
+                field.value = "";
+              }
+            });
+          }
+        });
+
+        return entry;
+      }
+
+      function addStarStudentEntry() {
+        const entry = createStarStudentEntry();
+        starStudentList.appendChild(entry);
+      }
+
+      function resetStarStudents() {
+        starStudentList.innerHTML = "";
+        starStudentCount = 0;
+        addStarStudentEntry();
+      }
+
+      function toggleSchoolFeedback() {
+        if (metLeadershipSelect.value === "yes") {
+          schoolFeedbackWrapper.classList.remove("hidden");
+        } else {
+          schoolFeedbackWrapper.classList.add("hidden");
+          schoolFeedbackInput.value = "";
+        }
+      }
+
+      const dateFormatter = new Intl.DateTimeFormat("en-IN", {
+        month: "long",
+        year: "numeric"
+      });
+
+      const longDateFormatter = new Intl.DateTimeFormat("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+
+      prevMonthBtn.addEventListener("click", () => {
+        currentMonth -= 1;
+        if (currentMonth < 0) {
+          currentMonth = 11;
+          currentYear -= 1;
+        }
+        createCalendar(currentYear, currentMonth);
+      });
+
+      nextMonthBtn.addEventListener("click", () => {
+        currentMonth += 1;
+        if (currentMonth > 11) {
+          currentMonth = 0;
+          currentYear += 1;
+        }
+        createCalendar(currentYear, currentMonth);
+      });
+
+      prevStepBtn.addEventListener("click", () => {
+        if (currentStepIndex > 0) {
+          showStep(currentStepIndex - 1);
+        }
+      });
+
+      nextStepBtn.addEventListener("click", () => {
+        if (currentStepIndex < steps.length - 1 && validateStep(currentStepIndex)) {
+          showStep(currentStepIndex + 1);
+        }
+      });
+
+      addStarStudentBtn.addEventListener("click", addStarStudentEntry);
+
+      metLeadershipSelect.addEventListener("change", toggleSchoolFeedback);
+
+      reportForm.addEventListener("reset", () => {
+        materialsIssueLabel.classList.add("hidden");
+        printerActivityLabel.classList.add("hidden");
+        materialsIssueInput.value = "";
+        printerActivityInput.value = "";
+        toggleSchoolFeedback();
+        resetStarStudents();
+        requestAnimationFrame(() => showStep(0));
+      });
+
+      reportForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const formData = new FormData(reportForm);
+        const entries = Object.fromEntries(formData.entries());
+        console.log("Report saved:", entries);
+        closeModal();
+        alert("Report saved for " + modalDateLabel.textContent);
+      });
+
+      materialsWorking.addEventListener("change", (event) => {
+        if (event.target.value === "no") {
+          materialsIssueLabel.classList.remove("hidden");
+        } else {
+          materialsIssueLabel.classList.add("hidden");
+          materialsIssueInput.value = "";
+        }
+      });
+
+      printerSelect.addEventListener("change", (event) => {
+        if (event.target.value === "yes") {
+          printerActivityLabel.classList.remove("hidden");
+        } else {
+          printerActivityLabel.classList.add("hidden");
+          printerActivityInput.value = "";
+        }
+      });
+
+      reportModal.addEventListener("click", (event) => {
+        const rect = reportModal.getBoundingClientRect();
+        const clickedInDialog =
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom;
+
+        if (!clickedInDialog) {
+          closeModal();
+        }
+      });
+
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeModal();
+        }
+      });
+
+      populateGradeRows();
+      createCalendar(currentYear, currentMonth);
+      resetStarStudents();
+      toggleSchoolFeedback();
+      resetWizard();
+    </script>
+  </body>
+</html>
+

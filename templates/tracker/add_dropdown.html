@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Dropdown Option - Admin</title>
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    <style>
+        .form-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--admin-gray-700);
+        }
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--admin-gray-300);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        .form-group input[type="checkbox"] {
+            width: auto;
+            margin-right: 0.5rem;
+        }
+        .help-text {
+            font-size: 0.875rem;
+            color: var(--admin-gray-600);
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-background" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+    <div class="admin-shell">
+        <header class="admin-header">
+            <div class="branding">
+                <img src="{% static 'images/logo.png' %}" alt="Centrad logo" class="brand-logo">
+                <div>
+                    <p class="eyebrow">Add Dropdown Option</p>
+                    <h1>New Dropdown Option</h1>
+                    <p class="subheading">Add a new option to dropdown menus</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="header-buttons">
+                    <a href="{% url 'manage_dropdowns' %}" class="btn btn-ghost">← Back</a>
+                    <a href="{% url 'logout' %}" class="btn btn-primary">Logout</a>
+                </div>
+            </div>
+        </header>
+
+        <section class="panel form-container">
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select name="category" required>
+                        <option value="">Select a category...</option>
+                        {% for value, label in category_choices %}
+                        <option value="{{ value }}" {% if pre_selected_category == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="help-text">Select the type of dropdown this option belongs to</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Value *</label>
+                    <input type="text" name="value" required placeholder="e.g., npsIndiranagar">
+                    <p class="help-text">Internal identifier (used in code). Use lowercase, no spaces. Example: npsIndiranagar, topic6, kit5</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Label *</label>
+                    <input type="text" name="label" required placeholder="e.g., NPS Indiranagar">
+                    <p class="help-text">Display text shown to users. Example: NPS Indiranagar, 3D Printing Workshop, Kit Epsilon</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Order</label>
+                    <input type="number" name="order" value="0" min="0">
+                    <p class="help-text">Display order (lower numbers appear first). Default: 0</p>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_active" checked>
+                        Active
+                    </label>
+                    <p class="help-text">Uncheck to hide this option without deleting it</p>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary">Add Option</button>
+                    <a href="{% url 'manage_dropdowns' %}" class="btn btn-ghost">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+</body>
+</html>
+
+
+
